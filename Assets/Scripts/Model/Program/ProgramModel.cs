@@ -6,19 +6,19 @@ public abstract class ProgramModel
     private readonly string _id;
 
     /// <summary>
-    /// current hp
+    /// 현재 체력
     /// </summary>
     public int CurrentIntegrity => _currentIntegrity;
     private int _currentIntegrity;
 
     /// <summary>
-    /// temp hp (absorbs damage first)
+    /// 임시 체력 (데미지를 먼저 흡수)
     /// </summary>
     public int TempIntegrity => _tempIntegrity;
     private int _tempIntegrity;
 
     /// <summary>
-    /// current maxhp
+    /// 현재 최대 체력
     /// </summary>
     private int _defaultMaxIntegrity;
     private int _payloadBonus;
@@ -60,24 +60,46 @@ public abstract class ProgramModel
 
     public void InstallModule(ModuleModel module)
     {
+        var before = MaxIntegrity;
         _installedModules.Add(module);
+        SyncIntegrityWithMax(before);
     }
 
     public void InstallCommand(string commandId)
     {
         var data = DataLoader.GetCommandData(commandId);
         if (data != null)
-            _installedModules.Add(new ModuleModel(data));
+            InstallModule(new ModuleModel(data));
     }
 
     public bool UninstallModule(ModuleModel module)
     {
-        return _installedModules.Remove(module);
+        var before = MaxIntegrity;
+        var isRemoved = _installedModules.Remove(module);
+        SyncIntegrityWithMax(before);
+
+        return isRemoved;
     }
 
     public void ClearModules()
     {
+        var before = MaxIntegrity;
         _installedModules.Clear();
+        SyncIntegrityWithMax(before);
+    }
+
+    /// <summary>
+    /// 최대 체력이 늘어난 만큼 현재 체력도 올리고, 줄어들면 최대치에 맞춰 자름
+    /// </summary>
+    private void SyncIntegrityWithMax(int beforeMax)
+    {
+        var diff = MaxIntegrity - beforeMax;
+        if (diff > 0)
+        {
+            _currentIntegrity += diff;
+        }
+
+        _currentIntegrity = Mathf.Min(_currentIntegrity, MaxIntegrity);
     }
 
     #endregion
@@ -102,7 +124,7 @@ public abstract class ProgramModel
     }
 
     /// <summary>
-    /// max hp multiplier
+    /// 최대 체력 배율
     /// </summary>
     public float GetMaxIntegrityMultiplier()
     {
@@ -116,7 +138,7 @@ public abstract class ProgramModel
     }
 
     /// <summary>
-    /// max hp adder
+    /// 최대 체력 가산값
     /// </summary>
     public int GetMaxIntegrityAdder()
     {
@@ -130,7 +152,7 @@ public abstract class ProgramModel
     }
 
     /// <summary>
-    /// attack power modifier
+    /// 공격력 보정값
     /// </summary>
     public int GetPayloadAdder()
     {
@@ -197,7 +219,7 @@ public abstract class ProgramModel
     }
 
     /// <summary>
-    /// reset data after round end
+    /// 라운드 종료 후 데이터 초기화
     /// </summary>
     public void ResetRound()
     {
@@ -209,7 +231,7 @@ public abstract class ProgramModel
     #region Event Funcs
 
     /// <summary>
-    /// set data for this round
+    /// 이번 라운드 데이터 설정
     /// </summary>
     public void PrepareRound(int selectedLayer)
     {
@@ -297,7 +319,7 @@ public abstract class ProgramModel
 
     public void AddTempIntegrity(int amount)
     {
-        // keep higher value (no stacking)
+        // 더 높은 값만 유지 (중첩 안 됨)
         if (amount > _tempIntegrity)
             _tempIntegrity = amount;
     }
@@ -337,7 +359,7 @@ public abstract class ProgramModel
     {
         var originalDamage = damage;
 
-        // backup absorbs damage first
+        // 임시 체력이 데미지를 먼저 흡수
         if (damage > 0 && _tempIntegrity > 0)
         {
             int absorbed = Mathf.Min(_tempIntegrity, damage);
@@ -361,14 +383,14 @@ public abstract class ProgramModel
             return;
         }
 
-        // if integrity is still 0
-        // check revival is available
+        // 체력이 0이면
+        // 부활 가능한지 확인
         if (TryRevive())
         {
             return;
         }
 
-        // or die
+        // 아니면 사망
         Die();
     }
 

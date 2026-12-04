@@ -30,7 +30,7 @@ public class ModuleCardView : MonoBehaviour, IBindable<CommandData>
             // TODO
         }
 
-        var padding = 20f;  // VLG padding µî
+        var padding = 20f;  // VLG padding ë“±
 
         return commandHeight + patchHeight + padding;
     }

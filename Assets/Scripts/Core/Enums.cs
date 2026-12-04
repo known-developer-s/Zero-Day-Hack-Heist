@@ -14,7 +14,7 @@ public enum CommandType
 
 public enum CompareType
 {
-    Error,          // can not parse with anything
+    Error,          // 파싱 실패
     Equal,          // ==
     NotEqual,       // !=
     Greater,        // >

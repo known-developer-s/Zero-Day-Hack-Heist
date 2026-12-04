@@ -1,10 +1,9 @@
-using NaughtyAttributes;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Main game manager
-/// Handles initialization and core game logic
+/// 메인 게임 매니저
+/// 초기화와 핵심 게임 로직 담당
 /// </summary>
 public class GameManager : Singleton<GameManager>
 {
@@ -15,7 +14,7 @@ public class GameManager : Singleton<GameManager>
     {
         base.Awake();
 
-        // Load all data at game start
+        // 게임 시작 시 데이터 전부 로드
         DataLoader.LoadAll();
     }
 
@@ -25,7 +24,6 @@ public class GameManager : Singleton<GameManager>
     /// <summary>
     /// 테스트용 전투 시작
     /// </summary>
-    [Button("Start Test Battle")]
     public void StartTestBattle()
     {
         var playerAgents = new List<ProgramModel>();

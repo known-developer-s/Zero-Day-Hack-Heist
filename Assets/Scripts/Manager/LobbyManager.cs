@@ -11,7 +11,7 @@ public class LobbyManager : SceneManagerBase<LobbyView, LobbyInputHandler>
     }
 
     /// <summary>
-    /// Called when exits lobby scene.
+    /// 로비 씬을 나갈 때 호출
     /// </summary>
     public override void ExitScene()
     {

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using static Unity.VisualScripting.Icons;
 
 [Serializable]
 public class ProgramData
@@ -17,6 +18,7 @@ public class ProgramData
         {
             LANGUAGE.Ko => nameKo,
             LANGUAGE.En => nameEn,
+            _ => null
         };
     }
 

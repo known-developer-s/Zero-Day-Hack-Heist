@@ -41,13 +41,13 @@ public class CombatController
             diceCount
         );
 
-        // apply command effects before attack
+        // 공격 전에 커맨드 효과 적용
         command.ApplyEffects(actor, target);
 
-        // execute attack
+        // 공격 실행
         actor.TryAttack(target, command, hitResult);
 
-        // post-attack cleanup
+        // 공격 후 정리
         actor.OnEndTryAttack(actor);
     }
 }

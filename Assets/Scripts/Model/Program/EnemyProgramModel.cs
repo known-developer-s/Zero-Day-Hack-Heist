@@ -7,7 +7,7 @@ public class EnemyProgramModel : ProgramModel
 
     public void DecideEnemyLayer()
     {
-        // TODO: AI logic for layer selection
+        // TODO: 레이어 선택 AI 로직
         PrepareRound(GameConstants.MinLayer);
     }
 }

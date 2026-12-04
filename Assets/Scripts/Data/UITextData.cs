@@ -15,6 +15,7 @@ public class UITextData
         {
             LANGUAGE.Ko => nameKo,
             LANGUAGE.En => nameEn,
+            _ => null
         };
     }
 }

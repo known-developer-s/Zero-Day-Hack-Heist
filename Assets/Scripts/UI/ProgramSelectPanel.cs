@@ -5,7 +5,7 @@ using UnityEngine;
 public class ProgramSelectPanel : SelectPanel<ProgramData, ProgramCardView>
 {
     /// <summary>
-    /// Confirmed selection index (-1 = none)
+    /// 확정된 선택 인덱스 (-1 = 없음)
     /// </summary>
     private int _selectedIndex = -1;
 
@@ -21,9 +21,9 @@ public class ProgramSelectPanel : SelectPanel<ProgramData, ProgramCardView>
     }
 
     /// <summary>
-    /// Confirms the currently focused item as selected.<br/>
-    /// If already selected, deselects it.<br/>
-    /// Invokes OnSelected event with the selected program data.
+    /// 현재 포커스된 항목을 선택으로 확정<br/>
+    /// 이미 선택된 항목이면 선택 해제<br/>
+    /// 선택된 프로그램 데이터로 OnSelected 이벤트 호출
     /// </summary>
     public override void ConfirmSelection()
     {

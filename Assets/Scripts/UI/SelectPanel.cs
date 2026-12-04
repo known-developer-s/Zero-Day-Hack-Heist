@@ -11,7 +11,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     [SerializeField] protected TCardView[] _cards;
 
     /// <summary>
-    ///  All available data
+    ///  선택 가능한 전체 데이터
     /// </summary>
     protected List<TData> _dataList;
 
@@ -19,11 +19,11 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     protected event Action<TData> OnCancled;
 
     /// <summary>
-    /// Scroll position (starts at 0)
+    /// 스크롤 위치 (0부터 시작)
     /// </summary>
     protected int _scrollOffset;
     /// <summary>
-    /// Currently highlighted index (keyboard/mouse hover)
+    /// 현재 하이라이트된 인덱스 (키보드/마우스 호버)
     /// </summary>
     protected int _focusIndex = -1;
 
@@ -117,7 +117,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     }
 
     /// <summary>
-    /// Called when this panel becomes active.
+    /// 이 패널이 활성화될 때 호출
     /// </summary>
     public void OnEnter()
     {
@@ -126,7 +126,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     }
 
     /// <summary>
-    /// Called when leaving this panel.
+    /// 이 패널을 떠날 때 호출
     /// </summary>
     public void OnExit()
     {

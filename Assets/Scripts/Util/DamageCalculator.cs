@@ -3,19 +3,19 @@ using UnityEngine;
 using System.Collections.Generic;
 
 /// <summary>
-/// Handles hit calculation and damage computation for combat.
+/// 전투의 명중 판정과 데미지 계산 담당
 /// </summary>
 public static class DamageCalculator
 {
     /// <summary>
-    /// Rolls dice and check whether the attack hits.
+    /// 주사위를 굴려 공격이 명중했는지 판정
     /// </summary>
-    /// <param name="penModifier">penetration modifier from command and etc.</param>
-    /// <param name="attackerLayer">attacker's layer position</param>
-    /// <param name="defenderLayer">defender's layer position</param>
-    /// <param name="rollCount">Number of dice to roll. Minimum is 2 (values below 2 are clamped)</param>
-    /// <param name="keepHighest">When rolling more than 2 dice, determines whether to keep the highest or lowest 2 results.</param>
-    /// <param name="randomFunc">Optional random function for testing purposes.</param>
+    /// <param name="penModifier">커맨드 등에서 오는 관통 보정값</param>
+    /// <param name="attackerLayer">공격자의 레이어 위치</param>
+    /// <param name="defenderLayer">방어자의 레이어 위치</param>
+    /// <param name="rollCount">굴릴 주사위 개수. 최소 2 (2 미만은 2로 보정)</param>
+    /// <param name="keepHighest">주사위를 3개 이상 굴릴 때 높은 2개를 쓸지 낮은 2개를 쓸지 결정</param>
+    /// <param name="randomFunc">테스트용 랜덤 함수 (선택)</param>
     public static HitResult RollHitCheck(int penModifier, int attackerLayer, int defenderLayer, int rollCount, Func<int, int, int> randomFunc = null)
     {
         var diceResult = RollDiceForHitCheck(rollCount, randomFunc);
@@ -26,7 +26,7 @@ public static class DamageCalculator
     }
 
     /// <summary>
-    /// Calculate target number with attacklayer and defender layer
+    /// 공격자와 방어자의 레이어로 목표값 계산
     /// </summary>
     private static int CalculateTargetNumberForHitCheck(int attackerLayer, int defenderLayer)
     {
@@ -40,7 +40,7 @@ public static class DamageCalculator
     }
 
     /// <summary>
-    /// accuracy correction
+    /// 명중 보정
     /// </summary>
     private static int CalculateAcc(int attackerLayer)
     {
@@ -51,7 +51,7 @@ public static class DamageCalculator
     }
 
     /// <summary>
-    /// dodge correction
+    /// 회피 보정
     /// </summary>
     private static int CalculateDodge(int defenderLayer)
     {
@@ -62,11 +62,11 @@ public static class DamageCalculator
     }
 
     /// <summary>
-    /// Roll dice for hit calculation
+    /// 명중 판정용 주사위 굴림
     /// </summary>
-    /// <param name="rollCount">Number of dice to roll. Minimum is 2 (values below 2 are clamped)</param>
-    /// <param name="keepHighest">When rolling more than 2 dice, determines whether to keep the highest or lowest 2 results.</param>
-    /// <param name="randomFunc">Optional random function for testing purposes.</param>
+    /// <param name="rollCount">굴릴 주사위 개수. 최소 2 (2 미만은 2로 보정)</param>
+    /// <param name="keepHighest">주사위를 3개 이상 굴릴 때 높은 2개를 쓸지 낮은 2개를 쓸지 결정</param>
+    /// <param name="randomFunc">테스트용 랜덤 함수 (선택)</param>
     private static int RollDiceForHitCheck(int rollCount, Func<int, int, int> randomFunc)
     {
         if (rollCount < 2)
@@ -75,10 +75,10 @@ public static class DamageCalculator
         randomFunc ??= UnityEngine.Random.Range;
         int sides = GameConstants.DICE_SIDES + 1;
 
-        // if dice count is more than 2
+        // 주사위가 2개보다 많으면
         if(rollCount > 2)
         {
-            // make a list for sorting
+            // 정렬용 리스트 생성
             var rolls = new List<int>(rollCount);
             for (int i = 0; i < rollCount; i++)
             {
@@ -97,11 +97,11 @@ public static class DamageCalculator
     {
         return diceResult switch
         {
-            // only use dice results for checking critical or fumble
+            // 크리티컬/펌블은 주사위 눈만으로 판정
             GameConstants.CRITICAL => HitResultType.Critical,
             GameConstants.FUMBLE => HitResultType.Fumble,
 
-            // if it's not critical or fumble, add modifier to dice result for hit check
+            // 크리티컬/펌블이 아니면 보정값을 더해서 명중 판정
             _ when diceResult + modifier <= targetNumber => HitResultType.Hit,
             _ => HitResultType.Miss
         };
@@ -118,7 +118,7 @@ public static class DamageCalculator
     }
 
     /// <summary>
-    /// Roll 2d6 and return sum.
+    /// 2d6을 굴려 합계 리턴
     /// </summary>
     public static int RollDice()
     {

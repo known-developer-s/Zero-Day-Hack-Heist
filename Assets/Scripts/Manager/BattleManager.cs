@@ -10,6 +10,7 @@ public class BattleManager : MonoBehaviour
 {
     private RoundController _roundController;
     private List<ProgramModel> _allAgents = new();
+    private bool _isBattleRunning;
 
     public RoundController RoundController => _roundController;
 
@@ -33,6 +34,8 @@ public class BattleManager : MonoBehaviour
         _allAgents.AddRange(playerAgents);
         _allAgents.AddRange(enemyAgents);
 
+        _isBattleRunning = true;
+
         // 이벤트 구독
         _roundController.OnPhaseChanged += HandlePhaseChanged;
         _roundController.OnTurnStarted += HandleTurnStarted;
@@ -42,6 +45,12 @@ public class BattleManager : MonoBehaviour
 
     public void EndBattle()
     {
+        // 승패 체크와 외부 호출이 겹쳐도 한 번만 정리
+        if (!_isBattleRunning)
+            return;
+
+        _isBattleRunning = false;
+
         // 이벤트 구독 해제
         _roundController.OnPhaseChanged -= HandlePhaseChanged;
         _roundController.OnTurnStarted -= HandleTurnStarted;
@@ -58,8 +67,9 @@ public class BattleManager : MonoBehaviour
     {
         Debug.Log($"[Battle] Phase: {phase}");
 
-        // 매 페이즈마다 승패 체크
-        CheckBattleEnd();
+        // 매 페이즈마다 승패 체크 (끝났으면 적 턴 진행 안 함)
+        if (CheckBattleEnd())
+            return;
 
         // 적 턴이면 자동 진행
         if (phase == RoundPhase.ENEMY_TURN)
@@ -93,8 +103,14 @@ public class BattleManager : MonoBehaviour
 
     #region Battle Logic
 
-    private void CheckBattleEnd()
+    /// <summary>
+    /// 승패가 났으면 전투를 끝내고 true 리턴
+    /// </summary>
+    private bool CheckBattleEnd()
     {
+        if (!_isBattleRunning)
+            return true;
+
         bool hasPlayer = false;
         bool hasEnemy = false;
 
@@ -109,16 +125,22 @@ public class BattleManager : MonoBehaviour
                 hasEnemy = true;
         }
 
+        // 동시 전멸이면 플레이어 우선 (승리 처리)
         if (!hasEnemy)
         {
+            EndBattle();
             OnBattleVictory?.Invoke();
-            EndBattle();
+            return true;
         }
-        else if (!hasPlayer)
+
+        if (!hasPlayer)
         {
-            OnBattleDefeat?.Invoke();
             EndBattle();
+            OnBattleDefeat?.Invoke();
+            return true;
         }
+
+        return false;
     }
 
     /// <summary>
@@ -133,7 +155,15 @@ public class BattleManager : MonoBehaviour
         if (actor == null || actor.Team != Team.PLAYER)
             return false;
 
-        return _roundController.Combat.TryExecuteAttack(actor, target, command);
+        var isExecuted = _roundController.Combat.TryExecuteAttack(actor, target, command);
+
+        // 공격 직후에 바로 사망/승패 판정 (페이즈가 바뀔 때까지 기다리지 않음)
+        if (isExecuted)
+        {
+            CheckBattleEnd();
+        }
+
+        return isExecuted;
     }
 
     /// <summary>

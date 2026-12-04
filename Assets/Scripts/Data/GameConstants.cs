@@ -1,16 +1,16 @@
 public static class GameConstants
 {
-    // Layer
+    // 레이어
     public const int MinLayer = 1;
     public const int MaxLayer = 6;
 
-    // Sector
+    // 섹터
     public const int TotalSectors = 7;
 
-    // Module/Patch
+    // 모듈/패치
     public const int DefaultMaxPatchesPerModule = 3;
 
-    // Dice
+    // 주사위
     public const int DICE_COUNT = 2;
     public const int DICE_SIDES = 6;
     public const int DEFAULT_TARGET = 10;

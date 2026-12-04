@@ -35,7 +35,7 @@ public class CommandCardView : MonoBehaviour, IBindable<CommandData>
             return;
         }
 
-        // TODO: icon 
+        // TODO: ÏïÑÏù¥ÏΩò 
         _name.text = data.GetName();
         _clock.text = data.GetClock();
         _range.text = data.GetRange();
@@ -72,10 +72,10 @@ public class CommandCardView : MonoBehaviour, IBindable<CommandData>
 
     public float GetPreferredHeight()
     {
-        // «Ï¥ı øµø™ (¿Ã∏ß, ƒ⁄Ω∫∆Æ µÓ) - ∞Ì¡§
+        // Ìó§Îçî ÏòÅÏó≠ (Ïù¥Î¶Ñ, ÏΩîÏä§Ìä∏ Îì±) - Í≥†Ï†ï
         var headerHeight = 50f;
 
-        // Effect ≈ÿΩ∫∆Æ ≥Ù¿Ã - TMP∑Œ ∞ËªÍ
+        // Effect ÌÖçÏä§Ìä∏ ÎÜíÏù¥ - TMPÎ°ú Í≥ÑÏÇ∞
         var effectHeight = 0f;
         if(_effectList.Count > 0)
         {
@@ -129,7 +129,7 @@ public class CommandCardView : MonoBehaviour, IBindable<CommandData>
 
     public void SetState(bool isSelected, bool isFocused)
     {
-        // NO USE
+        // ÏÇ¨Ïö© Ïïà Ìï®
         throw new System.NotImplementedException();
     }
 }

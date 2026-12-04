@@ -1,6 +1,5 @@
 using UnityEngine;
 using TMPro;
-using NaughtyAttributes;
 using UnityEngine.UI;
 
 public class PatchItemView : MonoBehaviour
@@ -17,7 +16,6 @@ public class PatchItemView : MonoBehaviour
         SetDesc();
     }
 
-    [Button("Set Desc")]
     public void SetDesc()
     {
         _desc.text = _test;

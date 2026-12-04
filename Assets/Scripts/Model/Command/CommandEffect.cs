@@ -1,12 +1,12 @@
 using UnityEngine;
 
 /// <summary>
-/// Base class for all command effects in combat
+/// 전투 커맨드 효과의 베이스 클래스
 /// </summary>
 public abstract class CommandEffect
 {
     /// <summary>
-    /// Execute non-target effect
+    /// 대상 없는 효과 실행
     /// </summary>
     public virtual void Execute(ProgramModel user)
     {
@@ -14,7 +14,7 @@ public abstract class CommandEffect
     }
 
     /// <summary>
-    /// Execute targetable effect
+    /// 대상 지정 효과 실행
     /// </summary>
     public virtual void Execute(ProgramModel user, ProgramModel target)
     {

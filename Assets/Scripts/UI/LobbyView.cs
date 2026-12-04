@@ -26,7 +26,7 @@ public class LobbyView : MonoBehaviour
     private List<CommandData> _selectedModules = new ();
 
     /// <summary>
-    /// 0: Program 1: Module 2: Build
+    /// 0: 프로그램 1: 모듈 2: 빌드
     /// </summary>
     private PANEL_INDEX _currentPanel = PANEL_INDEX.PROGRAM;
 

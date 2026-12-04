@@ -19,6 +19,7 @@ public abstract class BuffModel
     {
         _stack += request.stack;
 
+        // 휘발성 버프는 duration이 없음 (트리거 한 번 발동하면 바로 사라짐)
         if (!_data.isVolatile)
         {
             _duration += request.duration;

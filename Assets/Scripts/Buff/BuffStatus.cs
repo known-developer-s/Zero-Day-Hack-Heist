@@ -24,6 +24,8 @@ public class BuffStatus
     private void ApplyBuff(BuffRequest request)
     {
         var buff = GrabBuff(request);
+        if (buff == null)
+            return;
 
         // 스택 누적
         buff.StackUp(request);
@@ -33,7 +35,7 @@ public class BuffStatus
     {
         var buffID = request.id;
 
-        // find the already existed buff
+        // 이미 있는 버프 찾기
         for (int i = 0; i < _buffs.Count; i++)
         {
             if (_buffs[i].Data.id != buffID)
@@ -42,9 +44,14 @@ public class BuffStatus
             return _buffs[i];
         }
 
-        // if can't find it, create new one.
+        // 없으면 새로 생성
         var data = DataLoader.GetBuff(buffID);
         var newBuff = BuffFactory.Create(data);
+
+        // 생성 실패한 버프는 리스트에 넣지 않음
+        if (newBuff == null)
+            return null;
+
         _buffs.Add(newBuff);
         return newBuff;
     }
@@ -159,7 +166,7 @@ public class BuffStatus
             if (_buffs[i] is not IPayloadModifier buff)
                 continue;
 
-            buff.GetPayloadAdder();
+            sum += buff.GetPayloadAdder();
         }
 
         return sum;

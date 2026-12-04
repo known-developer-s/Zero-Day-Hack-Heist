@@ -23,8 +23,8 @@ public class ProgramCardView : MonoBehaviour, IBindable<ProgramData>
         _data = data;
         _name.text = $"{data.GetName()}.exe";
         // TODO
-        _pid.text = "¦§¦¡ PID: 0x3A7F";
-        _int.text = $"¦¦¦¡ {DataLoader.GetUIText(_INT).GetName()}: {data.GetInt()}";
+        _pid.text = "â”œâ”€ PID: 0x3A7F";
+        _int.text = $"â””â”€ {DataLoader.GetUIText(_INT).GetName()}: {data.GetInt()}";
 
         // TODO
         _locked = false;
@@ -34,7 +34,7 @@ public class ProgramCardView : MonoBehaviour, IBindable<ProgramData>
     {
         _status.text = isSelected ? "[SELECTED]" : "[UNLOCKED]";
 
-        // Border - focused first
+        // í…Œë‘ë¦¬ - í¬ì»¤ìŠ¤ ìš°ì„ 
         if (_locked)
         {
             _status.text = "[LOCKED]";

@@ -18,14 +18,19 @@ public class RoundController
     public RoundPhase Phase => _phase;
     public ProgramModel CurrentActor => _currentLayerAgents.Count > 0 ? _currentLayerAgents[_currentTurnIndex] : null;
 
-    // Events
+    // 이벤트
     public event Action<RoundPhase> OnPhaseChanged;
     public event Action<ProgramModel> OnTurnStarted;
 
-    private void SetPhase(RoundPhase phase)
+    /// <summary>
+    /// 페이즈 변경 이벤트 안에서 전투가 끝났으면 false 리턴
+    /// </summary>
+    private bool SetPhase(RoundPhase phase)
     {
         _phase = phase;
         OnPhaseChanged?.Invoke(_phase);
+
+        return _phase != RoundPhase.IDLE;
     }
 
     #region Battle Flow
@@ -40,18 +45,19 @@ public class RoundController
 
     public void StartRound()
     {
-        SetPhase(RoundPhase.PROCESSING);
+        if (!SetPhase(RoundPhase.PROCESSING))
+            return;
 
-        // 1. BeforeRoundStart for all
+        // 1. 전원 BeforeRoundStart
         for (int i = 0, iMax = _participants.Count; i < iMax; i++)
         {
             _participants[i].BeforeRoundStart();
         }
 
-        // 2. increment round
+        // 2. 라운드 증가
         _currentRound++;
 
-        // 3. enemies decide & prepare layer
+        // 3. 적 레이어 결정 및 준비
         for (int i = 0, iMax = _participants.Count; i < iMax; i++)
         {
             if (_participants[i] is not EnemyProgramModel enemy)
@@ -60,15 +66,16 @@ public class RoundController
             enemy.DecideEnemyLayer();
         }
 
-        // 4. wait for player input
+        // 4. 플레이어 입력 대기
         SetPhase(RoundPhase.LAYER_SELECT);
     }
 
     public void OnPlayerSelectLayer(int layer)
     {
-        SetPhase(RoundPhase.PROCESSING);
+        if (!SetPhase(RoundPhase.PROCESSING))
+            return;
 
-        // 5. player prepare round
+        // 5. 플레이어 라운드 준비
         for (int i = 0, iMax = _participants.Count; i < iMax; i++)
         {
             if (_participants[i].Team is not Team.PLAYER)
@@ -77,13 +84,13 @@ public class RoundController
             _participants[i].PrepareRound(layer);
         }
 
-        // 6. OnRoundStart for all
+        // 6. 전원 OnRoundStart
         for (int i = 0, iMax = _participants.Count; i < iMax; i++)
         {
             _participants[i].OnRoundStart();
         }
 
-        // 7. start turn processing
+        // 7. 턴 처리 시작
         _currentLayer = GameConstants.MaxLayer + 1;
         ProcessNextLayer();
     }
@@ -100,24 +107,28 @@ public class RoundController
             return;
         }
 
-        // get agents in current layer
+        // 현재 레이어에 있는 유닛 수집
         for (int i = 0, iMax = _participants.Count; i < iMax; i++)
         {
+            // 죽은 유닛은 제외
+            if (_participants[i].CurrentIntegrity <= 0)
+                continue;
+
             if (_participants[i].Combat.Layer == _currentLayer)
                 _currentLayerAgents.Add(_participants[i]);
         }
 
-        // no agents in this layer, move to next
+        // 이 레이어에 유닛이 없으면 다음 레이어로
         if (_currentLayerAgents.Count == 0)
         {
             ProcessNextLayer();
             return;
         }
 
-        // sort agents in same layer
+        // 같은 레이어 안에서 정렬
         SortCurrentLayerAgents();
 
-        // start first turn in this layer
+        // 이 레이어의 첫 턴 시작
         StartCurrentTurn();
     }
 
@@ -133,7 +144,7 @@ public class RoundController
         else
         {
             SetPhase(RoundPhase.ENEMY_TURN);
-            // TODO: AI action
+            // TODO: AI 행동
         }
     }
 
@@ -142,7 +153,7 @@ public class RoundController
         if (_currentLayerAgents.Count <= 1)
             return;
 
-        // assign roll values first to avoid re-rolling during sort
+        // 정렬 중에 다시 굴리지 않도록 주사위 값을 먼저 정해둠
         var rollValues = new Dictionary<ProgramModel, int>();
         for (int i = 0, iMax = _currentLayerAgents.Count; i < iMax; i++)
         {
@@ -151,20 +162,20 @@ public class RoundController
 
         _currentLayerAgents.Sort((a, b) =>
         {
-            // 1. Priority first
+            // 1. 우선권 먼저
             bool aPriority = a.HasPriority();
             bool bPriority = b.HasPriority();
             if (aPriority != bPriority)
                 return bPriority.CompareTo(aPriority);
 
-            // 2. Lower roll wins
+            // 2. 주사위가 낮은 쪽이 먼저
             return rollValues[a].CompareTo(rollValues[b]);
         });
     }
 
     public void EndRound()
     {
-        // round end triggers
+        // 라운드 종료 트리거
         for (int i = 0, iMax = _participants.Count; i < iMax; i++)
         {
             _participants[i].OnRoundEnd();
@@ -187,6 +198,10 @@ public class RoundController
 
     public void NextTurn()
     {
+        // 전투가 이미 끝났으면 무시
+        if (_phase == RoundPhase.IDLE)
+            return;
+
         _currentTurnIndex++;
 
         if (_currentTurnIndex >= _currentLayerAgents.Count)
