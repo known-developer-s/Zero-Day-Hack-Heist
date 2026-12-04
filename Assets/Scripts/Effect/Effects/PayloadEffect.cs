@@ -21,7 +21,7 @@ public class PayloadEffect : NonTargetEffectAbility, IPayloadModifier
 
     public override void Apply(ProgramModel actor)
     {
-        // passive modifier - no direct effect on apply
+        // 패시브 수치 보정 - Apply 시 직접 효과 없음
     }
 
     public int GetPayloadAdder()
