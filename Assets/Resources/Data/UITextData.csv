@@ -1,2 +1,7 @@
 ﻿id,nameKo,nameEn,descKo,descEn
 integrity,무결성,INTEGRITY,수치가 0이 되면 프로그램이 다운된다,Program crashes when reduced to 0.
+payload,페이로드,PAYLOAD,공격 시 기본 데미지에 더해지는 값,Added to base damage on attack.
+loaded_modules,설치된 모듈,LOADED MODULES,,
+deploy,배포,DEPLOY,,
+deploy_need_program,프로그램 미선택,NO PROGRAM,,
+deploy_need_module,모듈 미선택,NO MODULE,,

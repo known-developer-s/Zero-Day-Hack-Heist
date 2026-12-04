@@ -17,13 +17,18 @@ public class LobbyView : MonoBehaviour
     [Header("Panels")]
     [SerializeField] ProgramSelectPanel _programPanel;
     [SerializeField] ModuleSelectPanel _modulePanel;
-    //[SerializeField] BuildPanel _buildPanel;
+    [SerializeField] BuildCardView _buildCard;
 
     [Header("Data")]
     private SaveManager _saveManager;
 
     private ProgramData _selectedProgram;
     private List<CommandData> _selectedModules = new ();
+
+    /// <summary>
+    /// 런 시작 시 장착 가능한 모듈 수 (나중에 해금 등으로 늘어날 수 있음)
+    /// </summary>
+    private int _maxModuleCount;
 
     /// <summary>
     /// 0: 프로그램 1: 모듈 2: 빌드
@@ -34,6 +39,11 @@ public class LobbyView : MonoBehaviour
     {
         _saveManager = GameManager.Instance.SaveManager;
         _currentPanel = PANEL_INDEX.PROGRAM;
+
+        // TODO: 해금 데이터에서 추가 슬롯 반영
+        _maxModuleCount = GameConstants.DefaultModuleSlotCount;
+        _selectedModules.Clear();
+        _selectedProgram = null;
 
         #region Initialize Program Panel
 
@@ -62,6 +72,7 @@ public class LobbyView : MonoBehaviour
             //var data = DataLoader.GetCommandData(randomModules[i]);
             moduleList.Add(data);
         }
+        _modulePanel.SetMaxSelection(_maxModuleCount);
 #if UNITY_EDITOR
         _modulePanel.Initialize(moduleList, OnModuleSelected, OnModuleCancled);
 #else
@@ -69,21 +80,47 @@ public class LobbyView : MonoBehaviour
 #endif
 
 #endregion
+
+        // 마우스: 호버하면 그 패널로 포커스 이동, 클릭하면 선택
+        _programPanel.BindPointer(
+            onHover: slot => FocusBySlot(PANEL_INDEX.PROGRAM, slot),
+            onClick: slot => ClickBySlot(PANEL_INDEX.PROGRAM, slot));
+        _modulePanel.BindPointer(
+            onHover: slot => FocusBySlot(PANEL_INDEX.MODULE, slot),
+            onClick: slot => ClickBySlot(PANEL_INDEX.MODULE, slot));
+
+        _buildCard.Initialize(OnDeploy, onHover: () => ChangePanel(PANEL_INDEX.BUILD));
+        RefreshBuildCard();
+    }
+
+    // 프로그램이나 모듈 선택이 바뀔 때마다 빌드 카드 갱신
+    private void RefreshBuildCard()
+    {
+        _buildCard.Bind(_selectedProgram, _selectedModules, _maxModuleCount);
+    }
+
+    private void OnDeploy()
+    {
+        // TODO: 선택한 프로그램과 모듈로 런 시작 (전투 씬 이동)
+        Debug.Log($"[Lobby] Deploy: {_selectedProgram.id} / modules: {_selectedModules.Count}");
     }
 
     private void OnProgramSelected(ProgramData programData)
     {
         _selectedProgram = programData;
+        RefreshBuildCard();
     }
 
     private void OnProgramCancled(ProgramData programData)
     {
         _selectedProgram = null;
+        RefreshBuildCard();
     }
 
     private void OnModuleSelected(CommandData commandData)
     {
         _selectedModules.Add(commandData);
+        RefreshBuildCard();
     }
 
     private void OnModuleCancled(CommandData commandData)
@@ -92,6 +129,8 @@ public class LobbyView : MonoBehaviour
         {
             _selectedModules.Remove(commandData);
         }
+
+        RefreshBuildCard();
     }
 
     public void OnNavigate(int direction)
@@ -105,12 +144,55 @@ public class LobbyView : MonoBehaviour
                 _modulePanel.MoveFocus(direction);
                 break;
             case PANEL_INDEX.BUILD:
+                // 아래: 배포 버튼 포커스, 위: 해제
+                _buildCard.SetDeployFocus(direction > 0);
                 break;
         }
     }
 
     public void OnSwitchPanel(int direction)
     {
+        var index = (int)_currentPanel + direction;
+        if (index < 0)
+        {
+            ChangePanel(PANEL_INDEX.BUILD);
+        }
+        else if (index >= (int)PANEL_INDEX.COUNT)
+        {
+            ChangePanel(PANEL_INDEX.PROGRAM);
+        }
+        else
+        {
+            ChangePanel((PANEL_INDEX)index);
+        }
+    }
+
+    private void FocusBySlot(PANEL_INDEX panel, int slot)
+    {
+        ChangePanel(panel);
+
+        switch (panel)
+        {
+            case PANEL_INDEX.PROGRAM:
+                _programPanel.SetFocusBySlot(slot);
+                break;
+            case PANEL_INDEX.MODULE:
+                _modulePanel.SetFocusBySlot(slot);
+                break;
+        }
+    }
+
+    private void ClickBySlot(PANEL_INDEX panel, int slot)
+    {
+        FocusBySlot(panel, slot);
+        OnConfirm();
+    }
+
+    private void ChangePanel(PANEL_INDEX nextPanel)
+    {
+        if (_currentPanel == nextPanel)
+            return;
+
         switch (_currentPanel)
         {
             case PANEL_INDEX.PROGRAM:
@@ -122,22 +204,11 @@ public class LobbyView : MonoBehaviour
                 break;
 
             case PANEL_INDEX.BUILD:
+                _buildCard.SetState(isFocused: false);
                 break;
         }
 
-        var index = (int)_currentPanel + direction;
-        if (index < 0)
-        {
-            _currentPanel = PANEL_INDEX.BUILD;
-        }
-        else if (index >= (int)PANEL_INDEX.COUNT)
-        {
-            _currentPanel = PANEL_INDEX.PROGRAM;
-        }
-        else
-        {
-            _currentPanel = (PANEL_INDEX)index;
-        }
+        _currentPanel = nextPanel;
 
         switch (_currentPanel)
         {
@@ -150,6 +221,7 @@ public class LobbyView : MonoBehaviour
                 break;
 
             case PANEL_INDEX.BUILD:
+                _buildCard.SetState(isFocused: true);
                 break;
         }
     }
@@ -162,8 +234,12 @@ public class LobbyView : MonoBehaviour
                 _programPanel.ConfirmSelection();
                 break;
             case PANEL_INDEX.MODULE:
+                _modulePanel.ConfirmSelection();
                 break;
             case PANEL_INDEX.BUILD:
+                // 키보드 확인 키도 배포 버튼과 같은 조건으로 동작
+                if (_buildCard.IsDeployable)
+                    OnDeploy();
                 break;
         }
     }

@@ -27,6 +27,8 @@ public abstract class SceneManagerBase<TView, TInput> : MonoBehaviour
 
     public virtual void ExitScene()
     {
-        _inputHandler.enabled = false;
+        // 씬 종료 시 파괴 순서가 정해져 있지 않아서 입력 핸들러가 먼저 파괴됐을 수 있음
+        if (_inputHandler != null)
+            _inputHandler.enabled = false;
     }
 }

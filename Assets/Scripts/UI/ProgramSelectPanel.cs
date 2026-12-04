@@ -29,6 +29,7 @@ public class ProgramSelectPanel : SelectPanel<ProgramData, ProgramCardView>
     {
         if (_selectedIndex == _focusIndex)
         {
+            CancleData(_dataList[_focusIndex]);
             _selectedIndex = -1;
             RefreshCardsState();
             return;

@@ -40,4 +40,6 @@ public class ColorPalette : ScriptableObject
     public static Color Highlightened => Instance._borderHighlightened;
     public static Color BorderDefault => Instance._borderDefault;
     public static Color LockedBorder => Instance._borderLocked;
+    public static Color DefaultText => Instance._defaultText;
+    public static Color TextLabel => Instance._textLabel;
 }

@@ -41,6 +41,33 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 카드에 마우스 호버/클릭 연결 (인자는 카드 슬롯 인덱스)
+    /// </summary>
+    public void BindPointer(Action<int> onHover, Action<int> onClick)
+    {
+        for (int i = 0, iMax = _cards.Length; i < iMax; i++)
+        {
+            var slotIndex = i;
+            var input = PointerInput.GetOrAdd(_cards[i].gameObject);
+            input.OnEnter += () => onHover(slotIndex);
+            input.OnClick += () => onClick(slotIndex);
+        }
+    }
+
+    /// <summary>
+    /// 카드 슬롯 인덱스로 포커스 이동 (마우스 호버용)
+    /// </summary>
+    public void SetFocusBySlot(int slotIndex)
+    {
+        var newFocus = _scrollOffset + slotIndex;
+        if (newFocus < 0 || newFocus >= _dataList.Count)
+            return;
+
+        _focusIndex = newFocus;
+        RefreshCardsState();
+    }
+
     public virtual void Initialize(List<TData> availableDatas, Action<TData> onSelected, Action<TData> onCancled)
     {
         _dataList = availableDatas;
@@ -77,6 +104,15 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
         _focusIndex = newFocus;
 
         RefreshCardsState();
+        OnFocusChanged();
+    }
+
+    /// <summary>
+    /// 키보드로 포커스가 바뀌었을 때 호출 (스크롤 따라가기 등)
+    /// 마우스 호버에서는 호출하지 않음 (스크롤이 움직이면 커서 아래 카드가 바뀌어서 흔들림)
+    /// </summary>
+    protected virtual void OnFocusChanged()
+    {
     }
 
     protected void BindCards()
@@ -113,7 +149,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
 
     protected void CancleData(TData data)
     {
-        OnSelected?.Invoke(data);
+        OnCancled?.Invoke(data);
     }
 
     /// <summary>
@@ -123,6 +159,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     {
         _focusIndex = _scrollOffset;
         RefreshCardsState();
+        OnFocusChanged();
     }
 
     /// <summary>
