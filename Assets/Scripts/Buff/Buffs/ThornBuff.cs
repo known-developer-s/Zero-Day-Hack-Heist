@@ -5,6 +5,7 @@ public class ThornBuff : BuffModel, IOnRoundEnd
 
     public void OnRoundEnd(ProgramModel owner)
     {
-        owner.TakeDamage(_stack);
+        // 도트 피해는 임시 무결성을 무시 (슬더스 독 방식)
+        owner.TakeDamage(_stack, ignoreTemp: true);
     }
 }

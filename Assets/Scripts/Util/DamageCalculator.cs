@@ -15,10 +15,10 @@ public static class DamageCalculator
     /// <param name="defenderLayer">방어자의 레이어 위치</param>
     /// <param name="rollCount">굴릴 주사위 개수. 최소 2 (2 미만은 2로 보정)</param>
     /// <param name="keepHighest">주사위를 3개 이상 굴릴 때 높은 2개를 쓸지 낮은 2개를 쓸지 결정</param>
-    /// <param name="randomFunc">테스트용 랜덤 함수 (선택)</param>
-    public static HitResult RollHitCheck(int penModifier, int attackerLayer, int defenderLayer, int rollCount, Func<int, int, int> randomFunc = null)
+    /// <param name="random">판정에 쓸 난수 생성기 (전투 시드에서 나온 것)</param>
+    public static HitResult RollHitCheck(int penModifier, int attackerLayer, int defenderLayer, int rollCount, IRandom random)
     {
-        var diceResult = RollDiceForHitCheck(rollCount, randomFunc);
+        var diceResult = RollDiceForHitCheck(rollCount, random);
         var targetNumber = CalculateTargetNumberForHitCheck(attackerLayer, defenderLayer);
         var resultType = GetResultOfHitCheck(diceResult, targetNumber, penModifier);
 
@@ -66,13 +66,12 @@ public static class DamageCalculator
     /// </summary>
     /// <param name="rollCount">굴릴 주사위 개수. 최소 2 (2 미만은 2로 보정)</param>
     /// <param name="keepHighest">주사위를 3개 이상 굴릴 때 높은 2개를 쓸지 낮은 2개를 쓸지 결정</param>
-    /// <param name="randomFunc">테스트용 랜덤 함수 (선택)</param>
-    private static int RollDiceForHitCheck(int rollCount, Func<int, int, int> randomFunc)
+    /// <param name="random">판정에 쓸 난수 생성기 (전투 시드에서 나온 것)</param>
+    private static int RollDiceForHitCheck(int rollCount, IRandom random)
     {
         if (rollCount < 2)
             rollCount = 2;
 
-        randomFunc ??= UnityEngine.Random.Range;
         int sides = GameConstants.DICE_SIDES + 1;
 
         // 주사위가 2개보다 많으면
@@ -82,7 +81,7 @@ public static class DamageCalculator
             var rolls = new List<int>(rollCount);
             for (int i = 0; i < rollCount; i++)
             {
-                rolls.Add(randomFunc(1, sides));
+                rolls.Add(random.Range(1, sides));
             }
 
             rolls.Sort();
@@ -90,7 +89,7 @@ public static class DamageCalculator
             return rolls[0] + rolls[1];
         }
 
-        return randomFunc(1, sides) + randomFunc(1, sides);
+        return random.Range(1, sides) + random.Range(1, sides);
     }
 
     private static HitResultType GetResultOfHitCheck(int diceResult, int targetNumber, int modifier)
@@ -120,10 +119,10 @@ public static class DamageCalculator
     /// <summary>
     /// 2d6을 굴려 합계 리턴
     /// </summary>
-    public static int RollDice()
+    public static int RollDice(IRandom random)
     {
         int sides = GameConstants.DICE_SIDES + 1;
-        return UnityEngine.Random.Range(1, sides) + UnityEngine.Random.Range(1, sides);
+        return random.Range(1, sides) + random.Range(1, sides);
     }
 }
 

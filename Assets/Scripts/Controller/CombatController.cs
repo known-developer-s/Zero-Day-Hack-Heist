@@ -2,6 +2,13 @@ using UnityEngine;
 
 public class CombatController
 {
+    private readonly IRandom _hitRandom;
+
+    public CombatController(IRandom hitRandom)
+    {
+        _hitRandom = hitRandom;
+    }
+
     public bool IsInRange(ProgramModel actor, ProgramModel target, CommandModel command)
     {
         var distance = CombatStatus.GetDistance(actor, target);
@@ -38,7 +45,8 @@ public class CombatController
             penModifier,
             actor.Combat.Layer,
             target.Combat.Layer,
-            diceCount
+            diceCount,
+            _hitRandom
         );
 
         // 공격 전에 커맨드 효과 적용

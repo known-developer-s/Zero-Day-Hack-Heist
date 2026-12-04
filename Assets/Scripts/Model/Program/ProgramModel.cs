@@ -224,6 +224,9 @@ public abstract class ProgramModel
     public void ResetRound()
     {
         _combat.ResetUsedClock();
+
+        // 임시 무결성은 라운드마다 초기화 (슬더스 방어도 방식)
+        _tempIntegrity = 0;
     }
 
     #endregion
@@ -319,9 +322,12 @@ public abstract class ProgramModel
 
     public void AddTempIntegrity(int amount)
     {
-        // 더 높은 값만 유지 (중첩 안 됨)
-        if (amount > _tempIntegrity)
-            _tempIntegrity = amount;
+        // 라운드마다 초기화되므로 같은 라운드 안에서는 누적 (슬더스 방어도 방식)
+        // 큰 값만 유지하면 두 번째 방어 효과가 무의미해져서 누적으로 변경
+        if (amount <= 0)
+            return;
+
+        _tempIntegrity += amount;
     }
 
     public void SetRevealed(bool revealed)
@@ -355,12 +361,13 @@ public abstract class ProgramModel
         OnAttack(target);
     }
 
-    public void TakeDamage(int damage)
+    /// <param name="ignoreTemp">true면 임시 무결성을 무시하고 바로 무결성을 깎음 (도트 피해용)</param>
+    public void TakeDamage(int damage, bool ignoreTemp = false)
     {
         var originalDamage = damage;
 
         // 임시 체력이 데미지를 먼저 흡수
-        if (damage > 0 && _tempIntegrity > 0)
+        if (!ignoreTemp && damage > 0 && _tempIntegrity > 0)
         {
             int absorbed = Mathf.Min(_tempIntegrity, damage);
             _tempIntegrity -= absorbed;

@@ -1,5 +1,3 @@
-using UnityEngine;
-
 [EffectType("Deflect")]
 public class DeflectEffect : NonTargetEffectAbility
 {
@@ -16,9 +14,9 @@ public class DeflectEffect : NonTargetEffectAbility
         // 피격 시 체크됨
     }
 
-    public bool TryDeflect()
+    public bool TryDeflect(IRandom random)
     {
-        return Random.Range(0, 100) < _chance;
+        return random.Range(0, 100) < _chance;
     }
 
     public int GetChance()

@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 public class RoundController
 {
-    private CombatController _combat = new();
+    private CombatController _combat;
+    private BattleRandom _random;
 
     private List<ProgramModel> _participants = new();
     private List<ProgramModel> _currentLayerAgents = new();
@@ -13,6 +14,7 @@ public class RoundController
     private RoundPhase _phase = RoundPhase.IDLE;
 
     public CombatController Combat => _combat;
+    public BattleRandom BattleRandom => _random;
     public int CurrentRound => _currentRound;
     public int CurrentLayer => _currentLayer;
     public RoundPhase Phase => _phase;
@@ -35,8 +37,11 @@ public class RoundController
 
     #region Battle Flow
 
-    public void StartBattle(List<ProgramModel> participants)
+    public void StartBattle(List<ProgramModel> participants, ulong seed)
     {
+        _random = new BattleRandom(seed);
+        _combat = new CombatController(_random.HitCheck);
+
         _participants = participants;
         _currentRound = 0;
 
@@ -157,7 +162,7 @@ public class RoundController
         var rollValues = new Dictionary<ProgramModel, int>();
         for (int i = 0, iMax = _currentLayerAgents.Count; i < iMax; i++)
         {
-            rollValues[_currentLayerAgents[i]] = DamageCalculator.RollDice();
+            rollValues[_currentLayerAgents[i]] = DamageCalculator.RollDice(_random.TurnOrder);
         }
 
         _currentLayerAgents.Sort((a, b) =>

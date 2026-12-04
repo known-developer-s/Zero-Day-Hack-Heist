@@ -28,7 +28,8 @@ public class BattleManager : MonoBehaviour
     /// <summary>
     /// 전투 시작
     /// </summary>
-    public void StartBattle(List<ProgramModel> playerAgents, List<ProgramModel> enemyAgents)
+    /// <param name="seed">전투 시드. 안 넣으면 현재 시간으로 정함 (같은 시드면 같은 전투가 재현됨)</param>
+    public void StartBattle(List<ProgramModel> playerAgents, List<ProgramModel> enemyAgents, ulong? seed = null)
     {
         _allAgents.Clear();
         _allAgents.AddRange(playerAgents);
@@ -40,7 +41,11 @@ public class BattleManager : MonoBehaviour
         _roundController.OnPhaseChanged += HandlePhaseChanged;
         _roundController.OnTurnStarted += HandleTurnStarted;
 
-        _roundController.StartBattle(_allAgents);
+        // 버그 재현용으로 시드를 로그에 남김
+        var battleSeed = seed ?? BattleRandom.CreateSeed();
+        Debug.Log($"[Battle] Seed: {battleSeed}");
+
+        _roundController.StartBattle(_allAgents, battleSeed);
     }
 
     public void EndBattle()
