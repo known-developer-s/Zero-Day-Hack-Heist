@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 public class LobbyInputHandler : MonoBehaviour
 {
@@ -7,9 +8,22 @@ public class LobbyInputHandler : MonoBehaviour
 
     private GameInputActions _input;
 
+    // 배포 키 (어느 패널에서든 동작, 패드는 Start)
+    private InputAction _deployAction;
+
     private void Awake()
     {
         _input = new GameInputActions();
+
+        _deployAction = new InputAction("Deploy", InputActionType.Button);
+        _deployAction.AddBinding("<Keyboard>/enter");
+        _deployAction.AddBinding("<Keyboard>/numpadEnter");
+        _deployAction.AddBinding("<Gamepad>/start");
+    }
+
+    private void OnDestroy()
+    {
+        _deployAction.Dispose();
     }
 
     private void OnEnable()
@@ -20,6 +34,9 @@ public class LobbyInputHandler : MonoBehaviour
         _input.Lobby.SwitchPanel.performed += OnSwitchPanel;
         _input.Lobby.Confirm.performed += OnConfirm;
         _input.Lobby.Cancel.performed += OnCancel;
+
+        _deployAction.performed += OnDeploy;
+        _deployAction.Enable();
     }
 
     private void OnDisable()
@@ -30,6 +47,9 @@ public class LobbyInputHandler : MonoBehaviour
         _input.Lobby.Cancel.performed -= OnCancel;
 
         _input.Lobby.Disable();
+
+        _deployAction.performed -= OnDeploy;
+        _deployAction.Disable();
     }
 
     private void OnNavigate(InputAction.CallbackContext ctx)
@@ -48,7 +68,16 @@ public class LobbyInputHandler : MonoBehaviour
 
     private void OnConfirm(InputAction.CallbackContext ctx)
     {
+        // 엔터는 배포 키로만 씀
+        if (ctx.control is KeyControl key && (key.keyCode == Key.Enter || key.keyCode == Key.NumpadEnter))
+            return;
+
         _lobbyView.OnConfirm();
+    }
+
+    private void OnDeploy(InputAction.CallbackContext ctx)
+    {
+        _lobbyView.OnDeployKey();
     }
 
     private void OnCancel(InputAction.CallbackContext ctx)

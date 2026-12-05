@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 8405273267268710247}
   - component: {fileID: 4557026822311976477}
   - component: {fileID: 4443151437514917160}
+  - component: {fileID: 1599751453630104594}
   m_Layer: 5
   m_Name: '[Prefab]ModuleCard'
   m_TagString: Untagged
@@ -64,7 +65,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.08235294, g: 0.08235294, b: 0.08235294, a: 1}
+  m_Color: {r: 0.035, g: 0.055, b: 0.045, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -134,9 +135,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _border: {fileID: 790911231716762500}
+  _background: {fileID: 7014130100430741124}
+  _punch: {fileID: 1599751453630104594}
   _rect: {fileID: 4994374364116399865}
   _commandCard: {fileID: 6359681912230217259}
   _patchParent: {fileID: 2261425495565611442}
+--- !u!114 &1599751453630104594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1789303219150748539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61b42ceb01df429e94dbf3186336e06a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _scale: 1.06
+  _duration: 0.15
 --- !u!1 &3672254963251415358
 GameObject:
   m_ObjectHideFlags: 0

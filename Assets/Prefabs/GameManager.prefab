@@ -75,3 +75,4 @@ MonoBehaviour:
   _effectItemPrefab: {fileID: 8081146202536744251, guid: bd305299b01faea498ab50a2f8dae2d9, type: 3}
   _patchItemPrefab: {fileID: 2741516325940421600, guid: 9d77c1c13cd4a11499a9a202d1a56d04, type: 3}
   _moduleCardPrefab: {fileID: 4443151437514917160, guid: 3d942508d89af4d4a800d9d66430c8c5, type: 3}
+  _programCardPrefab: {fileID: 7753934285408637675, guid: 9a540b9e37ece1f44abc1be01e8057ef, type: 3}

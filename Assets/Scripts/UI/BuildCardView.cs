@@ -6,19 +6,25 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 로비 빌드 패널 카드
-/// 선택한 프로그램, 모듈 표시 및 배포 버튼
+/// 선택한 프로그램, 모듈 표시 및 배포 버튼 (버튼은 콘솔 창에 있음)
+/// 배포 불가일 때 누르면 버튼이 좌우로 흔들림, 배포 가능하면 테두리 점멸
 /// </summary>
 public class BuildCardView : MonoBehaviour
 {
     private const string _INT = "integrity";
     private const string _PWR = "payload";
     private const string _LOADED_MODULES = "loaded_modules";
-    private const string _DEPLOY = "deploy";
-    private const string _DEPLOY_NEED_PROGRAM = "deploy_need_program";
-    private const string _DEPLOY_NEED_MODULE = "deploy_need_module";
+    private const string _DEPLOY_HINT = "deploy_hint";
+
+    private const float SHAKE_DURATION = 0.3f;
+    private const float SHAKE_POWER = 12f;
+    private const float SHAKE_SPEED = 60f;
+    private const float BLINK_SPEED = 4f;
+    private const float SCROLL_STEP = 160f;
 
     [Header("Program")]
     [SerializeField] private TMP_Text _name;
+    [SerializeField] private TMP_Text _hash;
     [SerializeField] private TMP_Text _int;
     [SerializeField] private TMP_Text _pwr;
 
@@ -40,16 +46,21 @@ public class BuildCardView : MonoBehaviour
     public bool IsDeployable => _isDeployable;
     private bool _isDeployable;
 
-    public bool IsDeployFocused => _isDeployFocused;
-    private bool _isDeployFocused;
-
     private bool _isPanelFocused;
 
-    private Action _onDeploy;
+    // 패드 대응하면 바꿔서 넣음
+    private string _deployKeyName = "Enter";
 
-    public void Initialize(Action onDeploy, Action onHover)
+    private Action _onDeployRequested;
+
+    private RectTransform _deployRect;
+    private Vector2 _deployBasePos;
+    private float _shakeTimer;
+
+    public void Initialize(Action onDeployRequested, Action onHover)
     {
-        _onDeploy = onDeploy;
+        _onDeployRequested = onDeployRequested;
+        _deployRect = (RectTransform)_deployButton.transform;
 
         _deployButton.onClick.RemoveListener(OnClickDeploy);
         _deployButton.onClick.AddListener(OnClickDeploy);
@@ -59,6 +70,12 @@ public class BuildCardView : MonoBehaviour
         input.OnEnter += onHover;
     }
 
+    public void SetDeployKeyName(string keyName)
+    {
+        _deployKeyName = keyName;
+        RefreshDeploy();
+    }
+
     public void Bind(ProgramData program, IReadOnlyList<CommandData> modules, int maxModuleCount)
     {
         BindProgram(program);
@@ -66,8 +83,7 @@ public class BuildCardView : MonoBehaviour
 
         // 프로그램을 고르고 모듈 슬롯을 다 채워야 배포 가능
         _isDeployable = program != null && modules.Count >= maxModuleCount;
-        _deployButton.interactable = _isDeployable;
-        BindDeployLabel(program, modules.Count, maxModuleCount);
+        RefreshDeploy();
         RefreshFocus();
 
         // 레이아웃 갱신 후 스크롤 맨 위로
@@ -79,74 +95,98 @@ public class BuildCardView : MonoBehaviour
     public void SetState(bool isFocused)
     {
         _isPanelFocused = isFocused;
-
-        if (!isFocused)
-            _isDeployFocused = false;
-
         RefreshFocus();
     }
 
     /// <summary>
-    /// 키보드로 배포 버튼 포커스
-    /// EventSystem 선택은 안 씀 (스페이스가 두 번 들어감)
+    /// 키보드 위아래로 설치된 모듈 목록 스크롤
     /// </summary>
-    public void SetDeployFocus(bool isFocused)
+    public void Scroll(int direction)
     {
-        if (!_isPanelFocused)
+        // Viewport를 안 넣었으면 ScrollRect 자신이 보이는 영역
+        var viewRect = _moduleScroll.viewport != null ? _moduleScroll.viewport : (RectTransform)_moduleScroll.transform;
+        var content = _moduleScroll.content.rect.height;
+        var viewport = viewRect.rect.height;
+        var scrollable = content - viewport;
+        if (scrollable <= 0f)
             return;
 
-        _isDeployFocused = isFocused;
-        RefreshFocus();
+        var position = _moduleScroll.verticalNormalizedPosition - direction * SCROLL_STEP / scrollable;
+        _moduleScroll.verticalNormalizedPosition = Mathf.Clamp01(position);
     }
 
-    // 포커스된 쪽 테두리만 하이라이트
-    // 비활성 버튼은 Disabled 색에 가려서 테두리로 표시
-    private void RefreshFocus()
+    /// <summary>
+    /// 배포 불가 표시 (버튼 흔들기 + 오류음)
+    /// </summary>
+    public void DenyDeploy()
     {
-        _border.color = _isPanelFocused && !_isDeployFocused
-            ? ColorPalette.Highlightened
-            : ColorPalette.BorderDefault;
+        // 흔들리는 중에 또 누르면 원래 위치 기준으로 다시 시작
+        if (_shakeTimer <= 0f)
+            _deployBasePos = _deployRect.anchoredPosition;
 
-        // 포커스 > 배포 가능 > 불가
-        if (_isDeployFocused)
-        {
-            _deployBorder.color = ColorPalette.Highlightened;
-        }
-        else
-        {
-            _deployBorder.color = _isDeployable
-                ? ColorPalette.Selected
-                : ColorPalette.BorderDefault;
-        }
+        _shakeTimer = SHAKE_DURATION;
+        SoundPlayer.Play(SoundPlayer.ERROR);
     }
 
-    // 배포 불가면 뭐가 부족한지 표시
-    private void BindDeployLabel(ProgramData program, int moduleCount, int maxModuleCount)
+    private void OnDestroy()
     {
-        if (program == null)
+        // 씬이 바뀌어도 카드는 풀로 돌려줌
+        if (PoolManager.HasInstance)
+            ClearModuleCards();
+    }
+
+    private void Update()
+    {
+        UpdateShake();
+        UpdateBlink();
+    }
+
+    private void UpdateShake()
+    {
+        if (_shakeTimer <= 0f)
+            return;
+
+        _shakeTimer -= Time.unscaledDeltaTime;
+        if (_shakeTimer <= 0f)
         {
-            _deployLabel.text = UIText.Get(_DEPLOY_NEED_PROGRAM);
-            _deployLabel.color = ColorPalette.TextLabel;
+            _deployRect.anchoredPosition = _deployBasePos;
             return;
         }
 
-        if (moduleCount < maxModuleCount)
-        {
-            _deployLabel.text = UIText.Get(_DEPLOY_NEED_MODULE);
-            _deployLabel.color = ColorPalette.TextLabel;
-            return;
-        }
-
-        _deployLabel.text = UIText.Get(_DEPLOY);
-        _deployLabel.color = ColorPalette.DefaultText;
+        // 남은 시간만큼 점점 약해짐
+        var power = SHAKE_POWER * (_shakeTimer / SHAKE_DURATION);
+        var offset = Mathf.Sin(_shakeTimer * SHAKE_SPEED) * power;
+        _deployRect.anchoredPosition = _deployBasePos + new Vector2(offset, 0f);
     }
 
-    private void OnClickDeploy()
+    // 배포 가능하면 테두리 점멸
+    private void UpdateBlink()
     {
         if (!_isDeployable)
             return;
 
-        _onDeploy?.Invoke();
+        var color = ColorPalette.Selected;
+        color.a = 0.4f + 0.6f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * BLINK_SPEED));
+        _deployBorder.color = color;
+    }
+
+    private void RefreshFocus()
+    {
+        _border.color = _isPanelFocused ? ColorPalette.Highlightened : ColorPalette.BorderDefault;
+    }
+
+    private void RefreshDeploy()
+    {
+        _deployLabel.text = string.Format(UIText.Get(_DEPLOY_HINT), _deployKeyName);
+        _deployLabel.color = _isDeployable ? ColorPalette.DefaultText : ColorPalette.TextLabel;
+
+        if (!_isDeployable)
+            _deployBorder.color = ColorPalette.BorderDefault;
+    }
+
+    private void OnClickDeploy()
+    {
+        _onDeployRequested?.Invoke();
     }
 
     private void BindProgram(ProgramData program)
@@ -154,13 +194,15 @@ public class BuildCardView : MonoBehaviour
         // 프로그램을 아직 안 골랐으면 수치 대신 - 표시
         if (program == null)
         {
-            _name.text = "NULL.exe";
+            _name.text = "./null";
+            _hash.text = "SHA: --------";
             _int.text = $"├─ {UIText.Get(_INT)}: -";
             _pwr.text = $"└─ {UIText.Get(_PWR)}: -";
             return;
         }
 
-        _name.text = $"{program.GetName()}.exe";
+        _name.text = $"./{program.GetName()}";
+        _hash.text = $"SHA: {program.id.ToShortHash()}";
         _int.text = $"├─ {UIText.Get(_INT)}: {program.GetInt()}";
         _pwr.text = $"└─ {UIText.Get(_PWR)}: {program.GetPayloadBonus()}";
     }

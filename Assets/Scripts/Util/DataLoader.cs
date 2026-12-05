@@ -223,6 +223,12 @@ public static class DataLoader
         return null;
     }
 
+    public static IReadOnlyCollection<string> GetCommandIds()
+    {
+        if (_commandData == null) LoadAll();
+        return _commandData.Keys;
+    }
+
     public static CommandData GetCommandData(string id)
     {
         if (_commandData == null) LoadAll();

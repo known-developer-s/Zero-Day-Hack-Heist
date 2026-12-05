@@ -50,6 +50,7 @@ public class SettingsPopup : MonoBehaviour
 
     public void OnConfirm()
     {
+        SoundPlayer.Play(SoundPlayer.SELECT);
         Close();
     }
 }

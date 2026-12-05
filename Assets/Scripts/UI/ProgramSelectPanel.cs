@@ -11,13 +11,22 @@ public class ProgramSelectPanel : SelectPanel<ProgramData, ProgramCardView>
 
     public override void Initialize(List<ProgramData> availableDatas, Action<ProgramData> onSelected, Action<ProgramData> onCancled)
     {
+        _selectedIndex = -1;
+
         base.Initialize(availableDatas, onSelected, onCancled);
 
-        _selectedIndex = -1;
-        _scrollOffset = _focusIndex  = 0;
-
-        BindCards();
+        _focusIndex = 0;
         RefreshCardsState();
+    }
+
+    protected override ProgramCardView GetCard()
+    {
+        return PoolManager.Instance.GetProgramCard();
+    }
+
+    protected override void ReleaseCard(ProgramCardView card)
+    {
+        PoolManager.Instance.ReleaseProgramCard(card);
     }
 
     /// <summary>
@@ -27,6 +36,9 @@ public class ProgramSelectPanel : SelectPanel<ProgramData, ProgramCardView>
     /// </summary>
     public override void ConfirmSelection()
     {
+        if (_focusIndex < 0 || _focusIndex >= _dataList.Count)
+            return;
+
         if (_selectedIndex == _focusIndex)
         {
             CancleData(_dataList[_focusIndex]);
@@ -40,8 +52,8 @@ public class ProgramSelectPanel : SelectPanel<ProgramData, ProgramCardView>
         base.ConfirmSelection();
     }
 
-    protected override bool IsSelected(int targetIndex)
+    protected override bool IsSelected(int index)
     {
-        return _selectedIndex == targetIndex;
+        return _selectedIndex == index;
     }
 }

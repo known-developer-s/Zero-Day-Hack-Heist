@@ -89,10 +89,13 @@ public class NewRunPopup : MonoBehaviour
 
         _level = level;
         RefreshLevel();
+        SoundPlayer.Play(SoundPlayer.SELECT);
     }
 
     public void OnConfirm()
     {
+        SoundPlayer.Play(SoundPlayer.SELECT);
+
         if (_focusIndex == 0)
             StartRun();
         else

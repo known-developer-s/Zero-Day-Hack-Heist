@@ -10,7 +10,7 @@ public class SaveManager : MonoBehaviour
     private SaveData _saveData;
 
     // 기본 해금 프로그램
-    private readonly string[] DEFAULT_UNLOCKED_PROGRAMS = { "proc_ghost", "proc_daemon" };
+    private readonly string[] DEFAULT_UNLOCKED_PROGRAMS = { "proc_ghost", "proc_daemon", "proc_proxy" };
 
     private string SavePath => Path.Combine(Application.persistentDataPath, SAVE_FILE_NAME);
 
@@ -50,6 +50,8 @@ public class SaveManager : MonoBehaviour
 
         // 예전 세이브에는 스토리 진행이 없음
         _saveData.storyProgress ??= new StoryProgress();
+        UnlockDefaultPrograms();
+        UnlockDefaultModules();
 
         Debug.Log("[SaveManager] Loaded save file");
     }
@@ -59,10 +61,8 @@ public class SaveManager : MonoBehaviour
         _saveData = new SaveData();
 
         // 기본 프로그램 해금
-        foreach (var programId in DEFAULT_UNLOCKED_PROGRAMS)
-        {
-            _saveData.unlockedPrograms.Add(programId);
-        }
+        UnlockDefaultPrograms();
+        UnlockDefaultModules();
 
         Save();
     }
@@ -134,9 +134,7 @@ public class SaveManager : MonoBehaviour
 
     public List<string> GetUnlockedPrograms()
     {
-        // TODO
-        return new List<string>() { "proc_ghost", "proc_daemon", "proc_proxy" };
-        //return _saveData.unlockedPrograms;
+        return _saveData.unlockedPrograms;
     }
 
     public List<string> GetDiscoveredPrograms()
@@ -178,8 +176,29 @@ public class SaveManager : MonoBehaviour
 
     public List<string> GetUnlockedModules()
     {
-        // TODO
         return _saveData.unlockedCommands;
+    }
+
+    // 기본 프로그램이 빠진 예전 세이브도 채워줌
+    private void UnlockDefaultPrograms()
+    {
+        foreach (var programId in DEFAULT_UNLOCKED_PROGRAMS)
+        {
+            if (!_saveData.unlockedPrograms.Contains(programId))
+                _saveData.unlockedPrograms.Add(programId);
+        }
+    }
+
+    // TODO: 모듈 해금 기획 나오면 기본 해금 목록으로 교체 (지금은 전부 해금)
+    private void UnlockDefaultModules()
+    {
+        if (_saveData.unlockedCommands.Count > 0)
+            return;
+
+        foreach (var id in DataLoader.GetCommandIds())
+        {
+            _saveData.unlockedCommands.Add(id);
+        }
     }
 
     public List<string> GetDiscoveredModules()

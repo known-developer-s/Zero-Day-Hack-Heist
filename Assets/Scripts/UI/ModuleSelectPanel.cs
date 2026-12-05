@@ -1,16 +1,11 @@
 using UnityEngine;
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine.UI;
 
 public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
 {
-    /// <summary>
-    /// 카드가 들어있는 ScrollView의 Content
-    /// </summary>
-    [SerializeField] protected RectTransform _rect;
-    private ScrollRect _scroll;
+    [SerializeField] private ScrollRect _scroll;
 
     private int _maxSelection = GameConstants.DefaultModuleSlotCount;
 
@@ -26,21 +21,26 @@ public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
 
     public override void Initialize(List<CommandData> availableDatas, Action<CommandData> onSelected, Action<CommandData> onCancled)
     {
-        base.Initialize(availableDatas, onSelected, onCancled);
-
         _selectedIndices ??= new List<int>(_maxSelection);
         _selectedIndices.Clear();
 
-        BindCards();
+        base.Initialize(availableDatas, onSelected, onCancled);
 
         RefreshCardsState();
 
         // 레이아웃 갱신 후 스크롤 맨 위로
-        if (_scroll == null)
-            _scroll = _rect.GetComponentInParent<ScrollRect>();
-
-        LayoutRebuilder.ForceRebuildLayoutImmediate(_rect);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_content);
         _scroll.verticalNormalizedPosition = 1f;
+    }
+
+    protected override ModuleCardView GetCard()
+    {
+        return PoolManager.Instance.GetModuleCard();
+    }
+
+    protected override void ReleaseCard(ModuleCardView card)
+    {
+        PoolManager.Instance.ReleaseModuleCard(card);
     }
 
     protected override void OnFocusChanged()
@@ -51,17 +51,16 @@ public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
     // 포커스 카드가 안 보이면 스크롤
     private void ScrollToFocused()
     {
-        var slot = _focusIndex - _scrollOffset;
-        if (slot < 0 || slot >= Count)
+        if (_focusIndex < 0 || _focusIndex >= _cards.Count)
             return;
 
         var viewHeight = _scroll.viewport.rect.height;
-        var scrollRange = _rect.rect.height - viewHeight;
+        var scrollRange = _content.rect.height - viewHeight;
         if (scrollRange <= 0f)
             return;
 
         // 레이아웃 그룹 자식은 Content 위쪽 기준으로 배치됨
-        var card = (RectTransform)_cards[slot].transform;
+        var card = (RectTransform)_cards[_focusIndex].transform;
         var cardTop = -card.anchoredPosition.y - card.rect.height * (1f - card.pivot.y);
         var cardBottom = cardTop + card.rect.height;
 
@@ -86,6 +85,9 @@ public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
 
     public override void ConfirmSelection()
     {
+        if (_focusIndex < 0 || _focusIndex >= _dataList.Count)
+            return;
+
         if (IsSelected(_focusIndex))
         {
             CancleData(_dataList[_focusIndex]);
@@ -105,8 +107,8 @@ public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
         base.ConfirmSelection();
     }
 
-    protected override bool IsSelected(int targetIndex)
+    protected override bool IsSelected(int index)
     {
-        return _selectedIndices.Contains(targetIndex);
+        return _selectedIndices.Contains(index);
     }
 }

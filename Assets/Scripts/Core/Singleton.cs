@@ -6,6 +6,11 @@ public class Singleton<T> : MonoBehaviour where T : MonoBehaviour
 {
     private static T _instance;
 
+    /// <summary>
+    /// 이미 있는지만 확인 (Instance와 달리 새로 만들지 않음, 종료 중 정리용)
+    /// </summary>
+    public static bool HasInstance => _instance != null;
+
     public static T Instance
     {
         get

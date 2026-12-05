@@ -2,69 +2,66 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>
+/// 카드 선택 패널 공통
+/// 데이터 수만큼 풀에서 카드를 받아서 Content 밑에 배치
+/// </summary>
 public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     where TCardView : MonoBehaviour, IBindable<TData>
 {
     /// <summary>
-    ///
+    /// 카드가 붙는 부모 (레이아웃 그룹)
     /// </summary>
-    [SerializeField] protected TCardView[] _cards;
+    [SerializeField] protected RectTransform _content;
 
     /// <summary>
-    ///  선택 가능한 전체 데이터
+    /// 선택 가능한 전체 데이터
     /// </summary>
     protected List<TData> _dataList;
+
+    /// <summary>
+    /// 데이터와 같은 순서의 카드 (풀에서 받음)
+    /// </summary>
+    protected readonly List<TCardView> _cards = new();
 
     protected event Action<TData> OnSelected;
     protected event Action<TData> OnCancled;
 
     /// <summary>
-    /// 스크롤 위치 (0부터 시작)
-    /// </summary>
-    protected int _scrollOffset;
-    /// <summary>
     /// 현재 하이라이트된 인덱스 (키보드/마우스 호버)
     /// </summary>
     protected int _focusIndex = -1;
 
-    private int _count = 0;
-    public int Count
-    {
-        get
-        {
-            if (_count == 0)
-            {
-                _count = _cards.Length;
-            }
+    public int Count => _cards.Count;
 
-            return _count;
-        }
-    }
+    private Action<int> _onHover;
+    private Action<int> _onClick;
+
+    // 풀로 돌려줄 때 이벤트를 떼기 위해 카드별로 보관
+    private readonly List<Action> _enterHandlers = new();
+    private readonly List<Action> _clickHandlers = new();
+
+    protected abstract TCardView GetCard();
+    protected abstract void ReleaseCard(TCardView card);
 
     /// <summary>
-    /// 카드 마우스 호버/클릭 연결
+    /// 카드 마우스 호버/클릭 연결 (인자는 카드 인덱스)
     /// </summary>
     public void BindPointer(Action<int> onHover, Action<int> onClick)
     {
-        for (int i = 0, iMax = _cards.Length; i < iMax; i++)
-        {
-            var slotIndex = i;
-            var input = PointerInput.GetOrAdd(_cards[i].gameObject);
-            input.OnEnter += () => onHover(slotIndex);
-            input.OnClick += () => onClick(slotIndex);
-        }
+        _onHover = onHover;
+        _onClick = onClick;
     }
 
     /// <summary>
-    /// 카드 슬롯 인덱스로 포커스 이동 (마우스 호버용)
+    /// 카드 인덱스로 포커스 이동 (마우스 호버용)
     /// </summary>
     public void SetFocusBySlot(int slotIndex)
     {
-        var newFocus = _scrollOffset + slotIndex;
-        if (newFocus < 0 || newFocus >= _dataList.Count)
+        if (slotIndex < 0 || slotIndex >= _cards.Count)
             return;
 
-        _focusIndex = newFocus;
+        _focusIndex = slotIndex;
         RefreshCardsState();
     }
 
@@ -72,34 +69,21 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     {
         _dataList = availableDatas;
 
-        _scrollOffset = 0;
-
         OnSelected = onSelected;
         OnCancled = onCancled;
+
+        ClearCards();
+        CreateCards();
     }
 
     public void MoveFocus(int direction)
     {
-        var newFocus = Mathf.Clamp(_focusIndex + direction, 0, _dataList.Count - 1);
-        if (newFocus == _focusIndex)
+        if (_cards.Count == 0)
             return;
 
-        var isChanged = false;
-        if (_scrollOffset > newFocus)
-        {
-            _scrollOffset = newFocus;
-            isChanged = true;
-        }
-        else if (newFocus >= _scrollOffset + Count)
-        {
-            _scrollOffset = newFocus - Count + 1;
-            isChanged = true;
-        }
-
-        if (isChanged)
-        {
-            BindCards();
-        }
+        var newFocus = Mathf.Clamp(_focusIndex + direction, 0, _cards.Count - 1);
+        if (newFocus == _focusIndex)
+            return;
 
         _focusIndex = newFocus;
 
@@ -115,33 +99,64 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     {
     }
 
-    protected void BindCards()
+    private void CreateCards()
     {
-        for (int i = 0, iMax = Count; i < iMax; i++)
+        for (int i = 0, iMax = _dataList.Count; i < iMax; i++)
         {
-            var targetIndex = _scrollOffset + i;
+            var card = GetCard();
+            card.transform.SetParent(_content, false);
+            card.transform.SetAsLastSibling();
+            card.Bind(_dataList[i]);
 
-            var data = _dataList[targetIndex];
-            _cards[i].Bind(data);
+            var index = i;
+            Action onEnter = () => _onHover?.Invoke(index);
+            Action onClick = () => _onClick?.Invoke(index);
+
+            var input = PointerInput.GetOrAdd(card.gameObject);
+            input.OnEnter += onEnter;
+            input.OnClick += onClick;
+
+            _cards.Add(card);
+            _enterHandlers.Add(onEnter);
+            _clickHandlers.Add(onClick);
         }
+    }
+
+    private void ClearCards()
+    {
+        for (int i = 0, iMax = _cards.Count; i < iMax; i++)
+        {
+            var input = PointerInput.GetOrAdd(_cards[i].gameObject);
+            input.OnEnter -= _enterHandlers[i];
+            input.OnClick -= _clickHandlers[i];
+
+            ReleaseCard(_cards[i]);
+        }
+
+        _cards.Clear();
+        _enterHandlers.Clear();
+        _clickHandlers.Clear();
     }
 
     protected void RefreshCardsState()
     {
-        for (int i = 0, iMax = Count; i < iMax; i++)
+        for (int i = 0, iMax = _cards.Count; i < iMax; i++)
         {
-            var targetIndex = _scrollOffset + i;
             _cards[i].SetState(
-               isSelected: IsSelected(targetIndex),
-               isFocused: targetIndex == _focusIndex
+               isSelected: IsSelected(i),
+               isFocused: i == _focusIndex
            );
         }
     }
 
-    protected abstract bool IsSelected(int targetIndex);
+    protected abstract bool IsSelected(int index);
 
     public virtual void ConfirmSelection()
     {
+        if (_focusIndex < 0 || _focusIndex >= _dataList.Count)
+            return;
+
+        SoundPlayer.Play(SoundPlayer.SELECT);
         OnSelected?.Invoke(_dataList[_focusIndex]);
 
         RefreshCardsState();
@@ -149,6 +164,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
 
     protected void CancleData(TData data)
     {
+        SoundPlayer.Play(SoundPlayer.SELECT);
         OnCancled?.Invoke(data);
     }
 
@@ -157,7 +173,9 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     /// </summary>
     public void OnEnter()
     {
-        _focusIndex = _scrollOffset;
+        if (_focusIndex < 0 && _cards.Count > 0)
+            _focusIndex = 0;
+
         RefreshCardsState();
         OnFocusChanged();
     }
@@ -169,5 +187,12 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     {
         _focusIndex = -1;
         RefreshCardsState();
+    }
+
+    private void OnDestroy()
+    {
+        // 씬이 바뀌어도 카드는 풀로 돌려줌
+        if (PoolManager.HasInstance)
+            ClearCards();
     }
 }

@@ -14,10 +14,23 @@ public class LobbyView : MonoBehaviour
         COUNT
     }
 
+    private const string BUILD_WINDOW_TITLE = "root@null: ~/zeroday/build";
+    private const string QUIT_WINDOW_TITLE = "root@null: ~";
+    private const string QUIT_PROMPT = "$ sudo shutdown now";
+    private const string STOP_PROMPT = "$ kill -9 build";
+    private const string _QUIT_CONFIRM = "quit_confirm";
+    private const string _DEPLOY_CONFIRM = "deploy_confirm";
+    private const string _BUILD_STOP_CONFIRM = "build_stop_confirm";
+
     [Header("Panels")]
     [SerializeField] ProgramSelectPanel _programPanel;
     [SerializeField] ModuleSelectPanel _modulePanel;
     [SerializeField] BuildCardView _buildCard;
+    [SerializeField] BuildLogView _buildLog;
+
+    [Header("System")]
+    [SerializeField] TopBarView _topBar;
+    [SerializeField] ConfirmPopup _confirmPopup;
 
     [Header("Data")]
     private SaveManager _saveManager;
@@ -61,23 +74,18 @@ public class LobbyView : MonoBehaviour
 
         #region Initialize Module Panel
 
-        // TODO
-        var unlockedModuleIds = DataLoader.CommandDatas; //_saveManager.GetUnlockedModules();
-        var randomModules = unlockedModuleIds.GetRandomElements(_modulePanel.Count);
-        var moduleList = new List<CommandData>(randomModules.Count);
+        var unlockedModuleIds = _saveManager.GetUnlockedModules();
+        var moduleList = new List<CommandData>(unlockedModuleIds.Count);
 
-        for (int i = 0, iMax = randomModules.Count; i < iMax; i++)
+        for (int i = 0, iMax = unlockedModuleIds.Count; i < iMax; i++)
         {
-            var data = randomModules[i];
-            //var data = DataLoader.GetCommandData(randomModules[i]);
-            moduleList.Add(data);
+            var data = DataLoader.GetCommandData(unlockedModuleIds[i]);
+            if (data != null)
+                moduleList.Add(data);
         }
+
         _modulePanel.SetMaxSelection(_maxModuleCount);
-#if UNITY_EDITOR
         _modulePanel.Initialize(moduleList, OnModuleSelected, OnModuleCancled);
-#else
-        _modulePanel.Initialize(moduleList, OnModuleSelected, OnModuleCancled);
-#endif
 
 #endregion
 
@@ -89,7 +97,13 @@ public class LobbyView : MonoBehaviour
             onHover: slot => FocusBySlot(PANEL_INDEX.MODULE, slot),
             onClick: slot => ClickBySlot(PANEL_INDEX.MODULE, slot));
 
-        _buildCard.Initialize(OnDeploy, onHover: () => ChangePanel(PANEL_INDEX.BUILD));
+        _buildCard.Initialize(TryDeploy, onHover: () => ChangePanel(PANEL_INDEX.BUILD));
+
+        // 상단 바 전원: 종료 확인
+        _topBar.Power.OnOpen += OpenQuit;
+
+        _buildLog.Clear();
+        _buildLog.AddLine($"$ ./build --slots {_maxModuleCount}");
         RefreshBuildCard();
     }
 
@@ -149,18 +163,26 @@ public class LobbyView : MonoBehaviour
     {
         _selectedProgram = programData;
         RefreshBuildCard();
+
+        _buildLog.AddLine($"$ chmod +x ./{programData.id} ... <color=#4DFF73>OK</color>");
+        LogIfReady();
     }
 
     private void OnProgramCancled(ProgramData programData)
     {
         _selectedProgram = null;
         RefreshBuildCard();
+
+        _buildLog.AddLine($"$ rm ./{programData.id}");
     }
 
     private void OnModuleSelected(CommandData commandData)
     {
         _selectedModules.Add(commandData);
         RefreshBuildCard();
+
+        _buildLog.AddLine($"$ load {commandData.id}.so [{_selectedModules.Count}/{_maxModuleCount}]");
+        LogIfReady();
     }
 
     private void OnModuleCancled(CommandData commandData)
@@ -171,10 +193,58 @@ public class LobbyView : MonoBehaviour
         }
 
         RefreshBuildCard();
+
+        _buildLog.AddLine($"$ unload {commandData.id}.so [{_selectedModules.Count}/{_maxModuleCount}]");
+    }
+
+    private void LogIfReady()
+    {
+        if (_buildCard.IsDeployable)
+            _buildLog.AddLine("> build ready. press <color=#4DFF73>[Enter]</color>");
+    }
+
+    /// <summary>
+    /// 배포 키 (어느 패널에서든), 팝업이 열려 있으면 팝업 확인
+    /// </summary>
+    public void OnDeployKey()
+    {
+        if (_confirmPopup.IsOpen)
+        {
+            _confirmPopup.OnConfirm();
+            return;
+        }
+
+        if (TerminalPopup.IsAnyOpen)
+            return;
+
+        TryDeploy();
+    }
+
+    private void TryDeploy()
+    {
+        if (!_buildCard.IsDeployable)
+        {
+            _buildCard.DenyDeploy();
+
+            var reason = _selectedProgram == null
+                ? "no program loaded"
+                : $"modules {_selectedModules.Count}/{_maxModuleCount}";
+
+            _buildLog.AddLine($"<color=#FF5A5A>! deploy failed: {reason}</color>");
+            return;
+        }
+
+        _confirmPopup.Open(BUILD_WINDOW_TITLE, $"$ ./{_selectedProgram.id} --deploy", UIText.Get(_DEPLOY_CONFIRM), onYes: OnDeploy, defaultYes: true);
     }
 
     public void OnNavigate(int direction)
     {
+        if (_confirmPopup.IsOpen)
+        {
+            _confirmPopup.OnNavigate(direction);
+            return;
+        }
+
         switch (_currentPanel)
         {
             case PANEL_INDEX.PROGRAM:
@@ -184,14 +254,19 @@ public class LobbyView : MonoBehaviour
                 _modulePanel.MoveFocus(direction);
                 break;
             case PANEL_INDEX.BUILD:
-                // 아래: 배포 버튼 포커스, 위: 해제
-                _buildCard.SetDeployFocus(direction > 0);
+                _buildCard.Scroll(direction);
                 break;
         }
     }
 
     public void OnSwitchPanel(int direction)
     {
+        if (_confirmPopup.IsOpen)
+        {
+            _confirmPopup.OnNavigate(direction);
+            return;
+        }
+
         var index = (int)_currentPanel + direction;
         if (index < 0)
         {
@@ -268,6 +343,12 @@ public class LobbyView : MonoBehaviour
 
     public void OnConfirm()
     {
+        if (_confirmPopup.IsOpen)
+        {
+            _confirmPopup.OnConfirm();
+            return;
+        }
+
         switch (_currentPanel)
         {
             case PANEL_INDEX.PROGRAM:
@@ -277,15 +358,38 @@ public class LobbyView : MonoBehaviour
                 _modulePanel.ConfirmSelection();
                 break;
             case PANEL_INDEX.BUILD:
-                // 키보드 확인 키도 배포 버튼과 같은 조건으로 동작
-                if (_buildCard.IsDeployable)
-                    OnDeploy();
                 break;
         }
     }
 
     public void OnCancel()
     {
-        // TODO
+        // 열린 팝업이 있으면 맨 위부터 닫고, 없으면 제작 중지 확인
+        if (TerminalPopup.TryCloseTop())
+            return;
+
+        _confirmPopup.Open(BUILD_WINDOW_TITLE, STOP_PROMPT, UIText.Get(_BUILD_STOP_CONFIRM), onYes: StopBuild);
+    }
+
+    private void OpenQuit()
+    {
+        if (TerminalPopup.IsAnyOpen)
+            return;
+
+        _confirmPopup.Open(QUIT_WINDOW_TITLE, QUIT_PROMPT, UIText.Get(_QUIT_CONFIRM), onYes: Quit);
+    }
+
+    private void StopBuild()
+    {
+        SceneLoader.Load(SceneLoader.MAIN_MENU);
+    }
+
+    private void Quit()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 }

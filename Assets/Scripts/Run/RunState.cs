@@ -15,6 +15,11 @@ public class RunState
     public int SecurityLevel => _securityLevel;
     private readonly int _securityLevel;
 
+    /// <summary>
+    /// 배포된 프로세스 번호 (런 시드 그대로, 발라트로 시드처럼 공유/재현용)
+    /// </summary>
+    public string Pid => $"0x{_seed:X16}";
+
     public PlayerProgramModel Player => _player;
     private readonly PlayerProgramModel _player;
 

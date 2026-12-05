@@ -112,10 +112,10 @@ RectTransform:
   - {fileID: 8566820771712565121}
   m_Father: {fileID: 529278998286407464}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 250, y: -210}
-  m_SizeDelta: {x: 460, y: 420}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: -210}
+  m_SizeDelta: {x: -40, y: -230}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &7374397731557030165
 MonoBehaviour:
@@ -149,8 +149,8 @@ MonoBehaviour:
   m_Elasticity: 0.1
   m_Inertia: 1
   m_DecelerationRate: 0.135
-  m_ScrollSensitivity: 1
-  m_Viewport: {fileID: 0}
+  m_ScrollSensitivity: 30
+  m_Viewport: {fileID: 6064312540146444276}
   m_HorizontalScrollbar: {fileID: 0}
   m_VerticalScrollbar: {fileID: 0}
   m_HorizontalScrollbarVisibility: 0
@@ -263,7 +263,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'PID: 0x3A7F'
+  m_text: 'SHA: -------------'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a2432c762b1a4034bafdcd3002b1a83a, type: 2}
   m_sharedMaterial: {fileID: -8204285915727615366, guid: a2432c762b1a4034bafdcd3002b1a83a, type: 2}
@@ -272,8 +272,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4291594410
-  m_fontColor: {r: 0.6666667, g: 0.53333336, b: 0.8, a: 1}
+    rgba: 4290759820
+  m_fontColor: {r: 0.55, g: 0.8, b: 0.75, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -390,7 +390,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.101960786, g: 0.101960786, b: 0.11764706, a: 1}
+  m_Color: {r: 0.035, g: 0.055, b: 0.045, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -481,8 +481,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4284905420
-  m_fontColor: {r: 0.8, g: 0.46666667, b: 0.4, a: 1}
+    rgba: 4284062207
+  m_fontColor: {r: 1, g: 0.6, b: 0.35, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -615,8 +615,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4283799914
-  m_fontColor: {r: 0.41568628, g: 0.6, b: 0.33333334, a: 1}
+    rgba: 4286617971
+  m_fontColor: {r: 0.45, g: 0.6, b: 0.5, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -749,8 +749,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4287155302
-  m_fontColor: {r: 0.4, g: 0.8, b: 0.53333336, a: 1}
+    rgba: 4287427187
+  m_fontColor: {r: 0.45, g: 0.95, b: 0.55, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -883,8 +883,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4291621567
+  m_fontColor: {r: 0.75, g: 0.95, b: 0.8, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -978,7 +978,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 20, y: -20}
-  m_SizeDelta: {x: 200, y: 24}
+  m_SizeDelta: {x: 250, y: 24}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &2901995244770529228
 CanvasRenderer:
@@ -1008,7 +1008,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: WORMWORMWORM.exe
+  m_text: WORMWORMWORMWORM
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a2432c762b1a4034bafdcd3002b1a83a, type: 2}
   m_sharedMaterial: {fileID: -8204285915727615366, guid: a2432c762b1a4034bafdcd3002b1a83a, type: 2}
@@ -1017,8 +1017,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4291621567
+  m_fontColor: {r: 0.75, g: 0.95, b: 0.8, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1071,7 +1071,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_margin: {x: 0, y: 0, z: -1.708252, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -1136,12 +1136,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _name: {fileID: 1521572326537295134}
+  _hash: {fileID: 6252014247359981930}
   _int: {fileID: 260268711307550707}
   _pwr: {fileID: 2149393935988483736}
   _loadedModules: {fileID: 4650663516529255236}
   _moduleScroll: {fileID: 447416271041861584}
   _moduleParent: {fileID: 8566820771712565121}
   _deployButton: {fileID: 0}
+  _deployBorder: {fileID: 0}
+  _deployLabel: {fileID: 0}
   _border: {fileID: 3667836491087597983}
   _rect: {fileID: 529278998286407464}
 --- !u!1 &8727204434160955470
@@ -1202,7 +1205,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.3529412, g: 0.3529412, b: 0.36862746, a: 1}
+  m_Color: {r: 0.2, g: 0.3, b: 0.24, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

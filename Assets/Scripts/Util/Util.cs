@@ -23,6 +23,25 @@ public static class Util
     }
 
     /// <summary>
+    /// 문자열로 만든 짧은 해시 (FNV-1a 64비트 앞 8자리)
+    /// 같은 문자열이면 항상 같은 값 (프로그램 파일 SHA 표시용)
+    /// </summary>
+    public static string ToShortHash(this string text)
+    {
+        const ulong OFFSET = 14695981039346656037UL;
+        const ulong PRIME = 1099511628211UL;
+
+        var hash = OFFSET;
+        for (int i = 0, iMax = text.Length; i < iMax; i++)
+        {
+            hash ^= text[i];
+            hash *= PRIME;
+        }
+
+        return (hash >> 32).ToString("x8");
+    }
+
+    /// <summary>
     /// 리스트에서 랜덤으로 하나 고르기 (비어 있으면 default)
     /// </summary>
     public static T RandomSelect<T>(this IReadOnlyList<T> list, IRandom random)

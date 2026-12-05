@@ -7,10 +7,12 @@ public class PoolManager : Singleton<PoolManager>
     [SerializeField] private EffectItemView _effectItemPrefab;
     [SerializeField] private PatchItemView _patchItemPrefab;
     [SerializeField] private ModuleCardView _moduleCardPrefab;
+    [SerializeField] private ProgramCardView _programCardPrefab;
 
     private ObjectPool<EffectItemView> _effectItemPool;
     private ObjectPool<PatchItemView> _patchItemPool;
     private ObjectPool<ModuleCardView> _moduleCardPool;
+    private ObjectPool<ProgramCardView> _programCardPool;
 
 
     protected override void Awake()
@@ -20,6 +22,7 @@ public class PoolManager : Singleton<PoolManager>
         InitEffectItemPool();
         InitPatchItemPool();
         InitModuleCardPool();
+        InitProgramCardPool();
     }
 
     private void InitEffectItemPool()
@@ -103,6 +106,30 @@ public class PoolManager : Singleton<PoolManager>
     public void ReleaseModuleCard(ModuleCardView item)
     {
         _moduleCardPool.Release(item);
+    }
+
+    #endregion
+
+    #region Program Card
+
+    private void InitProgramCardPool()
+    {
+        _programCardPool = new ObjectPool<ProgramCardView>(
+            createFunc: () => Instantiate(_programCardPrefab, transform),
+            actionOnGet: item => item.gameObject.SetActive(true),
+            actionOnRelease: ReturnToPool,
+            defaultCapacity: 4
+        );
+    }
+
+    public ProgramCardView GetProgramCard()
+    {
+        return _programCardPool.Get();
+    }
+
+    public void ReleaseProgramCard(ProgramCardView item)
+    {
+        _programCardPool.Release(item);
     }
 
     #endregion

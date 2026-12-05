@@ -6,11 +6,14 @@ public class ModuleCardView : MonoBehaviour, IBindable<CommandData>
 {
     [Header("BorderLine")]
     [SerializeField] private Image _border;
+    [SerializeField] private Image _background;
+    [SerializeField] private SelectPunch _punch;
     [SerializeField] private RectTransform _rect;
   
     [SerializeField] private CommandCardView _commandCard;
     [SerializeField] private Transform _patchParent;
     private List<PatchItemView> _patchList = new();
+    private bool _wasSelected;
 
     public void Bind(CommandData data)
     {
@@ -58,16 +61,19 @@ public class ModuleCardView : MonoBehaviour, IBindable<CommandData>
         _patchList.Add(item);
     }
 
+    // 선택: 배경, 포커스: 테두리
     public void SetState(bool isSelected, bool isFocused)
     {
-        if (isFocused)
-        {
-            _border.color = ColorPalette.Highlightened;
-            return;
-        }
+        _background.color = isSelected ? ColorPalette.CardSelectedBackground : ColorPalette.CardBackground;
 
-        _border.color = isSelected
-            ? ColorPalette.Selected
-            : ColorPalette.BorderDefault;
+        if (isFocused)
+            _border.color = ColorPalette.Highlightened;
+        else
+            _border.color = isSelected ? ColorPalette.Selected : ColorPalette.BorderDefault;
+
+        if (isSelected && !_wasSelected)
+            _punch.Play();
+
+        _wasSelected = isSelected;
     }
 }

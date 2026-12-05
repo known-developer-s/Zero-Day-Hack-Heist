@@ -7,6 +7,7 @@ public class ColorPalette : ScriptableObject
 {
     [Header("Card background")]
     [SerializeField] Color _cardBackground;
+    [SerializeField] Color _cardSelectedBackground = new(0.07f, 0.2f, 0.11f, 1f);
     [SerializeField] Color _patchBackground;
 
     [Header("Border Colors")]
@@ -41,6 +42,8 @@ public class ColorPalette : ScriptableObject
         }
     }
 
+    public static Color CardBackground => Instance._cardBackground;
+    public static Color CardSelectedBackground => Instance._cardSelectedBackground;
     public static Color Selected => Instance._borderSelected;
     public static Color Highlightened => Instance._borderHighlightened;
     public static Color BorderDefault => Instance._borderDefault;

@@ -18,7 +18,7 @@ public class StoryPlayer
     private DialogueView DialogueView => UIRoot.Instance.DialogueView;
     private LogView LogView => UIRoot.Instance.LogView;
 
-    public bool IsPlaying => DialogueView.IsPlaying || (LogView != null && LogView.IsPlaying);
+    public bool IsPlaying => (DialogueView != null && DialogueView.IsPlaying) || (LogView != null && LogView.IsPlaying);
 
     public StoryPlayer(StoryDatabase database)
     {
@@ -45,6 +45,13 @@ public class StoryPlayer
         if (!_database.Dialogues.TryGetEntry(groupId, out var entry))
         {
             Debug.LogWarning($"[Story] 대사 그룹이 없음: {groupId}");
+            onFinished?.Invoke();
+            return false;
+        }
+
+        if (DialogueView == null)
+        {
+            Debug.LogError("[Story] UIRoot에 DialogueView가 없음 (UIRoot 프리팹이 씬에 켜져 있는지 확인)");
             onFinished?.Invoke();
             return false;
         }

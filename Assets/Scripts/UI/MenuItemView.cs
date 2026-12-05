@@ -25,8 +25,11 @@ public class MenuItemView : MonoBehaviour
         pointer.OnEnter += () => onHover?.Invoke();
         pointer.OnClick += () =>
         {
-            if (_isInteractable)
-                onClick?.Invoke();
+            if (!_isInteractable)
+                return;
+
+            SoundPlayer.Play(SoundPlayer.SELECT);
+            onClick?.Invoke();
         };
     }
 

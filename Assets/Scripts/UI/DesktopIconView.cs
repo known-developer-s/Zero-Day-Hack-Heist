@@ -16,6 +16,12 @@ public class DesktopIconView : MonoBehaviour, IPointerEnterHandler, IPointerClic
     public event Action OnHover;
     public event Action OnOpen;
 
+    private void Awake()
+    {
+        // 포커스 주는 쪽이 없으면 꺼진 상태로
+        SetSelected(false);
+    }
+
     public void SetLabel(string text)
     {
         if (_label != null)

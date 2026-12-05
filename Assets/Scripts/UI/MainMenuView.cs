@@ -11,6 +11,9 @@ public class MainMenuView : MonoBehaviour
     private const string _GAME_TITLE = "game_title";
     private const string GAME_ICON_LABEL = "zeroday";
     private const string SETTINGS_ICON_LABEL = "settings";
+    private const string QUIT_WINDOW_TITLE = "root@null: ~";
+    private const string QUIT_PROMPT = "$ sudo shutdown now";
+    private const string _QUIT_CONFIRM = "quit_confirm";
 
     [Header("Desktop")]
     [SerializeField] private TMP_Text _title;
@@ -21,7 +24,7 @@ public class MainMenuView : MonoBehaviour
     [Header("Popup")]
     [SerializeField] private NewRunPopup _newRunPopup;
     [SerializeField] private SettingsPopup _settingsPopup;
-    [SerializeField] private QuitPopup _quitPopup;
+    [SerializeField] private ConfirmPopup _quitPopup;
 
     // 위에서부터 순서대로
     private enum FOCUS
@@ -33,7 +36,7 @@ public class MainMenuView : MonoBehaviour
 
     private FOCUS _focus = FOCUS.GAME;
 
-    private bool IsAnyPopupOpen => _newRunPopup.IsOpen || _settingsPopup.IsOpen || _quitPopup.IsOpen;
+    private bool IsAnyPopupOpen => TerminalPopup.IsAnyOpen;
 
     public void Initialize()
     {
@@ -118,14 +121,11 @@ public class MainMenuView : MonoBehaviour
 
     public void OnCancel()
     {
-        if (_quitPopup.IsOpen)
-            _quitPopup.Close();
-        else if (_newRunPopup.IsOpen)
-            _newRunPopup.Back();
-        else if (_settingsPopup.IsOpen)
-            _settingsPopup.Close();
-        else
-            OpenQuit();
+        // 열린 팝업이 있으면 맨 위부터 닫음
+        if (TerminalPopup.TryCloseTop())
+            return;
+
+        OpenQuit();
     }
 
     private void SetFocus(FOCUS focus)
@@ -160,7 +160,7 @@ public class MainMenuView : MonoBehaviour
         if (IsAnyPopupOpen)
             return;
 
-        _quitPopup.Open(onYes: Quit);
+        _quitPopup.Open(QUIT_WINDOW_TITLE, QUIT_PROMPT, UIText.Get(_QUIT_CONFIRM), onYes: Quit);
     }
 
     private void StartRun(int securityLevel)
