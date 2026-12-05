@@ -1,0 +1,23 @@
+﻿id,type,groupId,color,nickname,descKo,descEn
+1,OPENING_SEQ,OPEN_01,SYSTEM,,[SYSTEM] 익명 프록시 연결 완료. 타겟 서버에 접근합니다.,[SYSTEM] Anonymous proxy connected. Accessing target server.
+,,,SYSTEM,,[SYSTEM] 타겟: 거대 보안 네트워크 'A.E.G.I.S' (총 7개 섹터),[SYSTEM] Target: Security network 'A.E.G.I.S' (7 sectors total)
+,,,SYSTEM,,[SYSTEM] 목표: 최상위 루트 권한(MASTER_KEY) 탈취.,[SYSTEM] Objective: Extract root privilege (MASTER_KEY).
+,,,SYSTEM,,[SYSTEM] 주의: 이 시스템은 침입이 차단되면 즉시 역추적을 시작합니다.,[SYSTEM] Warning: Intrusion detection triggers immediate trace-back.
+,,,SYSTEM,,[SYSTEM] 흔적 보호를 위해 연결이 끊기면 모든 세션은 1섹터 이전으로 강제 롤백됩니다.,"[SYSTEM] To protect your trail, any disconnect rolls the session back prior to Sector 01."
+,,,SYSTEM,,[SYSTEM] 우회 패킷 준비 완료.,[SYSTEM] Bypass packets ready.
+,,,SYSTEM,,[SYSTEM] 섹터 01 침투를 시작합니다.,[SYSTEM] Infiltrating Sector 01...
+2,OPENING_SEQ,OPEN_02,SYSTEM,,[SYSTEM] 이전 세션이 보안 방화벽에 의해 차단되었습니다.,[SYSTEM] Previous session blocked by security firewall.
+,,,SYSTEM,,[SYSTEM] 역추적 패킷은 정상적으로 따돌렸습니다. 임시 메모리가 초기 상태로 복원되었습니다.,[SYSTEM] Trace-back packets evaded. Volatile memory restored to initial state.
+,,,SYSTEM,,[SYSTEM] 새로운 우회 경로를 할당합니다. 섹터 01에 재진입합니다.,[SYSTEM] Allocating new bypass route. Re-entering Sector 01.
+3,OPENING_POOL,OPEN_LOOP_01,SYSTEM,,[SYSTEM] 프록시 재할당 완료. 섹터 01 접속을 재개합니다.,[SYSTEM] Proxy reassigned. Resuming connection to Sector 01.
+,,,SYSTEM,,[SYSTEM] 롤백 데이터 확인 완료. 다시 1섹터부터 침투합니다.,[SYSTEM] Rollback state verified. Restarting infiltration from Sector 01.
+,,,SYSTEM,,[SYSTEM] 이전 흔적 소거 완료. 새 세션으로 진입합니다.,[SYSTEM] Prior traces wiped. Entering new session.
+4,FAIL_POOL,FAIL_PRE_01,SYSTEM,,[SYSTEM] 세션 종료. 다음 빌드에서 다시 시도하십시오.,[SYSTEM] Session terminated. Retry on next build.
+5,FAIL_POOL,FAIL_PRE_02,SYSTEM,,[SYSTEM] 패킷 손실 발생. 프로세스를 초기 위치로 되돌립니다.,[SYSTEM] Packet loss detected. Reverting process to entry state.
+6,FAIL_POOL,FAIL_PRE_03,SYSTEM,,[SYSTEM] 연결 해제. 로그 기록은 남지 않습니다.,[SYSTEM] Connection dropped. No trace logs retained.
+7,FAIL_POOL,FAIL_PRE_04,SYSTEM,,[SYSTEM] 실행 중단. 대기열 1번으로 복귀합니다.,[SYSTEM] Execution halted. Returning to queue slot 01.
+8,CLEAR_SEQ,CLEAR_01,SYSTEM,,[SYSTEM] 섹터 07 방화벽 해제 완료. 코어에 접근합니다.,[SYSTEM] Sector 07 firewall breached. Accessing core.
+,,,SYSTEM,,[SYSTEM] 경고: 동적 암호화 잠금이 감지되었습니다. 단일 침투로는 권한을 추출할 수 없습니다.,[SYSTEM] Alert: Dynamic encryption lock detected. Single infiltration cannot extract privilege.
+,,,SYSTEM,,[SYSTEM] 보안 프로토콜에 의해 세션이 초기화됩니다. 1섹터부터 재침투가 필요합니다.,[SYSTEM] Security protocol resetting session. Re-infiltration from Sector 01 required.
+9,OBSERVER_SEQ,OBS_INTRO_01,RED_OBSERVER,야근중,"어라, 닉네임 바꿨다고 못 알아볼 줄 알았나? 방화벽 하나만 더 얹어둘게.","Oh, thought changing my nickname would fool you? I'm tossing one more firewall on top."
+10,OBSERVER_POOL,OBS_HELP_01,GREEN_OBSERVER,성기사,그녀석이 또 장난쳤네. 뒷문 살짝 열어뒀으니 카드 한 장 더 뽑아.,She's messing around again. Left the backdoor cracked—draw one more card.

@@ -89,7 +89,7 @@ public abstract class ProgramModel
     }
 
     /// <summary>
-    /// 최대 체력이 늘어난 만큼 현재 체력도 올리고, 줄어들면 최대치에 맞춰 자름
+    /// 최대 체력 바뀐 만큼 현재 체력 맞춤
     /// </summary>
     private void SyncIntegrityWithMax(int beforeMax)
     {
@@ -322,8 +322,7 @@ public abstract class ProgramModel
 
     public void AddTempIntegrity(int amount)
     {
-        // 라운드마다 초기화되므로 같은 라운드 안에서는 누적 (슬더스 방어도 방식)
-        // 큰 값만 유지하면 두 번째 방어 효과가 무의미해져서 누적으로 변경
+        // 같은 라운드 안에서는 누적 (슬더스 방어도 방식)
         if (amount <= 0)
             return;
 
@@ -361,7 +360,7 @@ public abstract class ProgramModel
         OnAttack(target);
     }
 
-    /// <param name="ignoreTemp">true면 임시 무결성을 무시하고 바로 무결성을 깎음 (도트 피해용)</param>
+    /// <param name="ignoreTemp">true면 임시 무결성 무시 (도트용)</param>
     public void TakeDamage(int damage, bool ignoreTemp = false)
     {
         var originalDamage = damage;

@@ -22,6 +22,11 @@ public class ColorPalette : ScriptableObject
     [SerializeField] Color _textInt;
     [SerializeField] Color _textPwr;
 
+    [Header("Speaker Colors")]
+    [SerializeField] Color _speakerSystem = Color.white;
+    [SerializeField] Color _speakerRed = new(1f, 0.35f, 0.35f, 1f);
+    [SerializeField] Color _speakerGreen = new(0.4f, 0.9f, 0.5f, 1f);
+
     static ColorPalette _instance;
     private static ColorPalette Instance
     {
@@ -42,4 +47,14 @@ public class ColorPalette : ScriptableObject
     public static Color LockedBorder => Instance._borderLocked;
     public static Color DefaultText => Instance._defaultText;
     public static Color TextLabel => Instance._textLabel;
+
+    public static Color GetSpeakerColor(SpeakerColor speaker)
+    {
+        return speaker switch
+        {
+            SpeakerColor.RED_OBSERVER => Instance._speakerRed,
+            SpeakerColor.GREEN_OBSERVER => Instance._speakerGreen,
+            _ => Instance._speakerSystem,
+        };
+    }
 }

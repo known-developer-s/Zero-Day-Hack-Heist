@@ -7,9 +7,28 @@ public static class GameConstants
     // 섹터
     public const int TotalSectors = 7;
 
+    // 보안 등급 (난이도)
+    public const int MinSecurityLevel = 1;
+    public const int MaxSecurityLevel = 5;
+
+    /// <summary>
+    /// 섹터별 최대 레이어 수
+    /// </summary>
+    public static int GetMaxLayerBySector(int sector)
+    {
+        return sector switch
+        {
+            1 or 2 => 3,
+            3 or 4 => 4,
+            5 or 6 => 5,
+            7 => 6,
+            _ => 3
+        };
+    }
+
     // 모듈/패치
     public const int DefaultMaxPatchesPerModule = 3;
-    public const int DefaultModuleSlotCount = 2;   // 런 시작 시 장착할 수 있는 모듈 수 (해금 등으로 늘어날 수 있음)
+    public const int DefaultModuleSlotCount = 2;   // 시작 모듈 슬롯 수
 
     // 주사위
     public const int DICE_COUNT = 2;

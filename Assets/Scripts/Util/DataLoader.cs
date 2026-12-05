@@ -17,6 +17,7 @@ public static class DataLoader
     private static Dictionary<int, PoolData> _poolData;
     private static Dictionary<int, BattleData> _battleData;
     private static Dictionary<string, UITextData> _uiTextData;
+    private static Dictionary<string, StageData> _stageData;
 
 
 #if UNITY_EDITOR
@@ -44,6 +45,7 @@ public static class DataLoader
         _poolData = LoadPoolData("Data/PoolData");
         _battleData = LoadBattleData("Data/BattleData");
         _uiTextData = LoadData<UITextData>("Data/UITextData");
+        _stageData = LoadData<StageData>("Data/StageData");
     }
 
     private static Dictionary<string, T> LoadData<T>(string path) where T : new()
@@ -449,6 +451,14 @@ public static class DataLoader
         if (_uiTextData == null) LoadAll();
         if (_uiTextData.TryGetValue(id, out var data)) return data;
         Debug.LogError($"UITextData not found: {id}");
+        return null;
+    }
+
+    public static StageData GetStageData(int level)
+    {
+        if (_stageData == null) LoadAll();
+        if (_stageData.TryGetValue(level.ToString(), out var data)) return data;
+        Debug.LogError($"StageData not found: {level}");
         return null;
     }
 }

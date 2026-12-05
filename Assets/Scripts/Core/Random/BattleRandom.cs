@@ -2,8 +2,7 @@ using System;
 
 /// <summary>
 /// 전투 하나에서 쓰는 난수 묶음
-/// 용도별로 스트림을 나눠서, 한쪽에 판정이 추가돼도 다른 쪽 결과가 밀리지 않게 함
-/// (예: 명중 판정을 하나 더 넣어도 행동 순서 주사위는 그대로)
+/// 용도별로 스트림 분리 (판정이 추가돼도 다른 쪽 결과 안 바뀌게)
 /// </summary>
 public class BattleRandom
 {
@@ -44,7 +43,7 @@ public class BattleRandom
     }
 
     /// <summary>
-    /// 시드를 따로 안 정했을 때 쓰는 시드 (현재 시간 기준)
+    /// 현재 시간 기준 시드
     /// </summary>
     public static ulong CreateSeed()
     {

@@ -12,12 +12,22 @@ public abstract class SceneManagerBase<TView, TInput> : MonoBehaviour
 
     protected virtual void Start()
     {
+        // 스토리 재생 중에는 씬 입력 끔
+        StoryPlayer.PlayingChanged += OnStoryPlayingChanged;
         EnterScene();
     }
 
     protected virtual void OnDestroy()
     {
+        // static 이벤트라 꼭 해제
+        StoryPlayer.PlayingChanged -= OnStoryPlayingChanged;
         ExitScene();
+    }
+
+    private void OnStoryPlayingChanged(bool isPlaying)
+    {
+        if (_inputHandler != null)
+            _inputHandler.enabled = !isPlaying;
     }
 
     public virtual void EnterScene()
@@ -27,7 +37,7 @@ public abstract class SceneManagerBase<TView, TInput> : MonoBehaviour
 
     public virtual void ExitScene()
     {
-        // 씬 종료 시 파괴 순서가 정해져 있지 않아서 입력 핸들러가 먼저 파괴됐을 수 있음
+        // 씬 종료 때 핸들러가 먼저 파괴될 수 있음
         if (_inputHandler != null)
             _inputHandler.enabled = false;
     }

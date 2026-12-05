@@ -1,0 +1,6 @@
+﻿id,nameKo,nameEn,descKo,descEn
+1,공개,PUBLIC,기본 보안,Standard security.
+2,보호,PROTECTED,TODO 효과 기획,TODO
+3,기밀,CONFIDENTIAL,TODO 효과 기획,TODO
+4,극비,SECRET,TODO 효과 기획,TODO
+5,최고 기밀,TOP SECRET,TODO 효과 기획,TODO

@@ -35,7 +35,7 @@ public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
 
         RefreshCardsState();
 
-        // 카드 크기가 정해진 다음 스크롤을 맨 위로 (처음 열었을 때 위쪽 카드가 잘리는 문제)
+        // 레이아웃 갱신 후 스크롤 맨 위로
         if (_scroll == null)
             _scroll = _rect.GetComponentInParent<ScrollRect>();
 
@@ -48,7 +48,7 @@ public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
         ScrollToFocused();
     }
 
-    // 포커스된 카드가 뷰포트 밖에 있으면 보이는 위치까지 스크롤
+    // 포커스 카드가 안 보이면 스크롤
     private void ScrollToFocused()
     {
         var slot = _focusIndex - _scrollOffset;

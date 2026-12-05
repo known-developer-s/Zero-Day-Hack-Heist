@@ -1,0 +1,28 @@
+/// <summary>
+/// 대사 출력 방식 (CSV type 컬럼)
+/// SEQ 순서대로, POOL 랜덤
+/// </summary>
+public enum DialogueType
+{
+    OPENING_SEQ,
+    OPENING_POOL,
+    FAIL_POOL,
+    CLEAR_SEQ,
+    CLEAR_POOL,
+    OBSERVER_SEQ,
+    OBSERVER_POOL,
+}
+
+public static class DialogueTypeExtensions
+{
+    public static bool IsSequence(this DialogueType type)
+    {
+        return type switch
+        {
+            DialogueType.OPENING_SEQ => true,
+            DialogueType.CLEAR_SEQ => true,
+            DialogueType.OBSERVER_SEQ => true,
+            _ => false,
+        };
+    }
+}

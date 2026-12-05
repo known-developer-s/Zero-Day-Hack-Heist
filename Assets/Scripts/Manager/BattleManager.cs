@@ -28,7 +28,7 @@ public class BattleManager : MonoBehaviour
     /// <summary>
     /// 전투 시작
     /// </summary>
-    /// <param name="seed">전투 시드. 안 넣으면 현재 시간으로 정함 (같은 시드면 같은 전투가 재현됨)</param>
+    /// <param name="seed">전투 시드 (null이면 현재 시간)</param>
     public void StartBattle(List<ProgramModel> playerAgents, List<ProgramModel> enemyAgents, ulong? seed = null)
     {
         _allAgents.Clear();
@@ -41,7 +41,7 @@ public class BattleManager : MonoBehaviour
         _roundController.OnPhaseChanged += HandlePhaseChanged;
         _roundController.OnTurnStarted += HandleTurnStarted;
 
-        // 버그 재현용으로 시드를 로그에 남김
+        // 재현용 시드 로그
         var battleSeed = seed ?? BattleRandom.CreateSeed();
         Debug.Log($"[Battle] Seed: {battleSeed}");
 
@@ -50,7 +50,7 @@ public class BattleManager : MonoBehaviour
 
     public void EndBattle()
     {
-        // 승패 체크와 외부 호출이 겹쳐도 한 번만 정리
+        // 이미 끝났으면 무시
         if (!_isBattleRunning)
             return;
 
@@ -72,7 +72,7 @@ public class BattleManager : MonoBehaviour
     {
         Debug.Log($"[Battle] Phase: {phase}");
 
-        // 매 페이즈마다 승패 체크 (끝났으면 적 턴 진행 안 함)
+        // 매 페이즈마다 승패 체크
         if (CheckBattleEnd())
             return;
 
@@ -130,7 +130,7 @@ public class BattleManager : MonoBehaviour
                 hasEnemy = true;
         }
 
-        // 동시 전멸이면 플레이어 우선 (승리 처리)
+        // 동시 전멸이면 플레이어 승리
         if (!hasEnemy)
         {
             EndBattle();
@@ -162,7 +162,7 @@ public class BattleManager : MonoBehaviour
 
         var isExecuted = _roundController.Combat.TryExecuteAttack(actor, target, command);
 
-        // 공격 직후에 바로 사망/승패 판정 (페이즈가 바뀔 때까지 기다리지 않음)
+        // 공격 끝나면 바로 승패 체크
         if (isExecuted)
         {
             CheckBattleEnd();

@@ -15,7 +15,7 @@ public static class DamageCalculator
     /// <param name="defenderLayer">방어자의 레이어 위치</param>
     /// <param name="rollCount">굴릴 주사위 개수. 최소 2 (2 미만은 2로 보정)</param>
     /// <param name="keepHighest">주사위를 3개 이상 굴릴 때 높은 2개를 쓸지 낮은 2개를 쓸지 결정</param>
-    /// <param name="random">판정에 쓸 난수 생성기 (전투 시드에서 나온 것)</param>
+    /// <param name="random">난수 생성기</param>
     public static HitResult RollHitCheck(int penModifier, int attackerLayer, int defenderLayer, int rollCount, IRandom random)
     {
         var diceResult = RollDiceForHitCheck(rollCount, random);
@@ -66,7 +66,7 @@ public static class DamageCalculator
     /// </summary>
     /// <param name="rollCount">굴릴 주사위 개수. 최소 2 (2 미만은 2로 보정)</param>
     /// <param name="keepHighest">주사위를 3개 이상 굴릴 때 높은 2개를 쓸지 낮은 2개를 쓸지 결정</param>
-    /// <param name="random">판정에 쓸 난수 생성기 (전투 시드에서 나온 것)</param>
+    /// <param name="random">난수 생성기</param>
     private static int RollDiceForHitCheck(int rollCount, IRandom random)
     {
         if (rollCount < 2)

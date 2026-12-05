@@ -2,7 +2,7 @@ using System;
 
 /// <summary>
 /// 시드 고정 난수 생성기 (xorshift128+)
-/// 같은 시드면 플랫폼이나 런타임이 달라도 항상 같은 순서로 값이 나옴
+/// 같은 시드면 항상 같은 값
 /// </summary>
 public class SeededRandom : IRandom
 {
@@ -16,7 +16,7 @@ public class SeededRandom : IRandom
     {
         _seed = seed;
 
-        // 시드를 splitmix64로 섞어서 내부 상태 초기화 (상태가 전부 0이면 계속 0만 나옴)
+        // splitmix64로 상태 초기화 (전부 0이면 0만 나옴)
         var x = seed;
         _s0 = SplitMix64(ref x);
         _s1 = SplitMix64(ref x);
@@ -29,7 +29,7 @@ public class SeededRandom : IRandom
 
         var range = (ulong)((long)maxExclusive - minInclusive);
 
-        // 나머지 연산 편향을 없애기 위해 range의 배수 구간을 넘는 값은 버리고 다시 뽑음
+        // 모듈로 편향 방지 (배수 구간 넘으면 다시 뽑음)
         var limit = ulong.MaxValue / range * range;
         ulong value;
         do
@@ -41,7 +41,10 @@ public class SeededRandom : IRandom
         return (int)(minInclusive + (long)(value % range));
     }
 
-    private ulong NextULong()
+    /// <summary>
+    /// 64비트 난수 (시드 만들 때)
+    /// </summary>
+    public ulong NextULong()
     {
         unchecked
         {

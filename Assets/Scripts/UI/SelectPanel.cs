@@ -42,7 +42,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     }
 
     /// <summary>
-    /// 카드에 마우스 호버/클릭 연결 (인자는 카드 슬롯 인덱스)
+    /// 카드 마우스 호버/클릭 연결
     /// </summary>
     public void BindPointer(Action<int> onHover, Action<int> onClick)
     {
@@ -108,8 +108,8 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     }
 
     /// <summary>
-    /// 키보드로 포커스가 바뀌었을 때 호출 (스크롤 따라가기 등)
-    /// 마우스 호버에서는 호출하지 않음 (스크롤이 움직이면 커서 아래 카드가 바뀌어서 흔들림)
+    /// 키보드로 포커스 바뀌었을 때 호출
+    /// 마우스 호버는 제외 (스크롤 움직이면 커서 아래 카드가 바뀜)
     /// </summary>
     protected virtual void OnFocusChanged()
     {

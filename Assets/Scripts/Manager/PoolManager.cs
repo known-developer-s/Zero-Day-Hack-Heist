@@ -60,7 +60,7 @@ public class PoolManager : Singleton<PoolManager>
 
     #region Patch Item
 
-    // 패치 풀은 선언만 되고 생성이 안 돼서 GetPatchItem에서 NRE가 나던 문제 수정
+    // 패치 풀 생성
     private void InitPatchItemPool()
     {
         _patchItemPool = new ObjectPool<PatchItemView>(
@@ -107,7 +107,7 @@ public class PoolManager : Singleton<PoolManager>
 
     #endregion
 
-    // 반납한 오브젝트는 풀 매니저 밑으로 옮겨서 씬이 바뀌어도 같이 파괴되지 않게 함
+    // 씬 바뀔 때 같이 파괴되지 않게 풀 밑으로 옮김
     private void ReturnToPool(MonoBehaviour item)
     {
         item.gameObject.SetActive(false);

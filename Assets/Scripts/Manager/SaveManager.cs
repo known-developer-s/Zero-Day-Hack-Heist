@@ -47,6 +47,9 @@ public class SaveManager : MonoBehaviour
         // JSON을 SaveData로 파싱
         _saveData = JsonUtility.FromJson<SaveData>(json);
 
+        // 예전 세이브에는 스토리 진행이 없음
+        _saveData.storyProgress ??= new StoryProgress();
+
         Debug.Log("[SaveManager] Loaded save file");
     }
 
@@ -73,6 +76,28 @@ public class SaveManager : MonoBehaviour
 
         CreateNewSave();
     }
+
+#if UNITY_EDITOR
+
+    // 테스트용 (인스펙터에서 SaveManager 우클릭)
+    [ContextMenu("Debug/스토리 진행 초기화")]
+    private void ResetStoryProgress()
+    {
+        if (_saveData == null)
+            Load();
+
+        _saveData.storyProgress = new StoryProgress();
+        Save();
+        Debug.Log("[SaveManager] 스토리 진행 초기화");
+    }
+
+    [ContextMenu("Debug/세이브 삭제")]
+    private void DeleteSaveForDebug()
+    {
+        DeleteSave();
+    }
+
+#endif
 
     #endregion
 
@@ -184,6 +209,84 @@ public class SaveManager : MonoBehaviour
         _saveData.cache -= amount;
         Save();
         return true;
+    }
+
+    #endregion
+
+    #region Story Progress
+
+    public StoryContext GetStoryContext(int sector = 0)
+    {
+        var progress = _saveData.storyProgress;
+
+        return new StoryContext(
+            cycle: progress.clearCount + 1,
+            sector: sector,
+            cycleFailCount: progress.cycleFailCount,
+            isFirstPlay: !progress.hasSeenFirstOpening,
+            hasMetHinderer: progress.hasMetHinderer);
+    }
+
+    public void MarkFirstOpeningSeen()
+    {
+        if (_saveData.storyProgress.hasSeenFirstOpening)
+            return;
+
+        _saveData.storyProgress.hasSeenFirstOpening = true;
+        Save();
+    }
+
+    public void MarkHindererMet()
+    {
+        if (_saveData.storyProgress.hasMetHinderer)
+            return;
+
+        _saveData.storyProgress.hasMetHinderer = true;
+        Save();
+    }
+
+    public void MarkHelperMet()
+    {
+        if (_saveData.storyProgress.hasMetHelper)
+            return;
+
+        _saveData.storyProgress.hasMetHelper = true;
+        Save();
+    }
+
+    public void RecordRunFail()
+    {
+        _saveData.storyProgress.cycleFailCount++;
+        Save();
+    }
+
+    public void RecordRunClear()
+    {
+        _saveData.storyProgress.clearCount++;
+        _saveData.storyProgress.cycleFailCount = 0;
+        Save();
+    }
+
+    #endregion
+
+    #region Security Level
+
+    /// <summary>
+    /// 선택 가능한 최고 보안 등급 (클리어한 등급 + 1)
+    /// </summary>
+    public int GetMaxUnlockedSecurity()
+    {
+        var level = _saveData.highestClearedSecurity + 1;
+        return Mathf.Clamp(level, GameConstants.MinSecurityLevel, GameConstants.MaxSecurityLevel);
+    }
+
+    public void RecordSecurityClear(int level)
+    {
+        if (level <= _saveData.highestClearedSecurity)
+            return;
+
+        _saveData.highestClearedSecurity = level;
+        Save();
     }
 
     #endregion

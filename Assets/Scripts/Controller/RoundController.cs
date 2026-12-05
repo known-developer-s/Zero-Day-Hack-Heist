@@ -158,7 +158,7 @@ public class RoundController
         if (_currentLayerAgents.Count <= 1)
             return;
 
-        // 정렬 중에 다시 굴리지 않도록 주사위 값을 먼저 정해둠
+        // 주사위는 정렬 전에 미리 굴려둠
         var rollValues = new Dictionary<ProgramModel, int>();
         for (int i = 0, iMax = _currentLayerAgents.Count; i < iMax; i++)
         {

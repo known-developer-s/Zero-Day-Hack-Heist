@@ -26,7 +26,7 @@ public class LobbyView : MonoBehaviour
     private List<CommandData> _selectedModules = new ();
 
     /// <summary>
-    /// 런 시작 시 장착 가능한 모듈 수 (나중에 해금 등으로 늘어날 수 있음)
+    /// 장착 가능한 모듈 수
     /// </summary>
     private int _maxModuleCount;
 
@@ -81,7 +81,7 @@ public class LobbyView : MonoBehaviour
 
 #endregion
 
-        // 마우스: 호버하면 그 패널로 포커스 이동, 클릭하면 선택
+        // 마우스 호버 포커스, 클릭 선택
         _programPanel.BindPointer(
             onHover: slot => FocusBySlot(PANEL_INDEX.PROGRAM, slot),
             onClick: slot => ClickBySlot(PANEL_INDEX.PROGRAM, slot));
@@ -101,8 +101,33 @@ public class LobbyView : MonoBehaviour
 
     private void OnDeploy()
     {
-        // TODO: 선택한 프로그램과 모듈로 런 시작 (전투 씬 이동)
-        Debug.Log($"[Lobby] Deploy: {_selectedProgram.id} / modules: {_selectedModules.Count}");
+        // 시작 스토리 보고 런 시작
+        var gameManager = GameManager.Instance;
+        var story = gameManager.Story;
+        var context = _saveManager.GetStoryContext();
+        var result = story.Events.Evaluate(StoryTrigger.RUN_START, context, story.Random);
+
+        if (!result.IsAppear || !story.Dialogues.HasGroup(result.GroupId))
+        {
+            StartRun();
+            return;
+        }
+
+        var isFirstPlay = context.IsFirstPlay;
+        gameManager.StoryPlayer.Play(result.GroupId, result.View, onFinished: () =>
+        {
+            // 다 봤을 때만 기록
+            if (isFirstPlay)
+                _saveManager.MarkFirstOpeningSeen();
+
+            StartRun();
+        });
+    }
+
+    private void StartRun()
+    {
+        GameManager.Instance.BeginRun(_selectedProgram, _selectedModules);
+        SceneLoader.Load(SceneLoader.RUN);
     }
 
     private void OnProgramSelected(ProgramData programData)
