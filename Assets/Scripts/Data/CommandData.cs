@@ -42,6 +42,18 @@ public class CommandData
         return clockCost.ToString();
     }
 
+    // 클럭은 최대 6이라 칸으로 표시
+    private const int MAX_CLOCK_DOTS = 6;
+    private const char CLOCK_DOT = '■';
+
+    /// <summary>
+    /// ■■■ 형태 (카드 오른쪽 위)
+    /// </summary>
+    public string GetClockDots()
+    {
+        return new string(CLOCK_DOT, Math.Clamp(clockCost, 0, MAX_CLOCK_DOTS));
+    }
+
     public string GetRange()
     {
         return $"{minRange}-{maxRange}";

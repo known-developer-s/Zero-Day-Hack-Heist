@@ -18,9 +18,26 @@ public class LobbyView : MonoBehaviour
     private const string QUIT_WINDOW_TITLE = "root@null: ~";
     private const string QUIT_PROMPT = "$ sudo shutdown now";
     private const string STOP_PROMPT = "$ kill -9 build";
+    private const string MENU_PROMPT = "$ ps aux | grep build";
+    private const string _MENU = "menu";
+    private const string _SETTINGS = "settings";
+    private const string _BUILD_CANCEL = "build_cancel";
+    private const string _CLOSE = "close";
+    private const string _SHUTDOWN = "shutdown";
+    private const string POWER_PROMPT = "$ systemctl";
     private const string _QUIT_CONFIRM = "quit_confirm";
     private const string _DEPLOY_CONFIRM = "deploy_confirm";
     private const string _BUILD_STOP_CONFIRM = "build_stop_confirm";
+
+    // 콘솔 로그
+    private const string _LOG_BUILD_READY = "log_build_ready";
+    private const string _LOG_BUILD_START = "log_build_start";
+    private const string _LOG_DEPLOY_NO_MODULE = "log_deploy_no_module";
+    private const string _LOG_DEPLOY_NO_PROGRAM = "log_deploy_no_program";
+    private const string _LOG_MODULE_LOAD = "log_module_load";
+    private const string _LOG_MODULE_UNLOAD = "log_module_unload";
+    private const string _LOG_PROGRAM_LOAD = "log_program_load";
+    private const string _LOG_PROGRAM_UNLOAD = "log_program_unload";
 
     [Header("Panels")]
     [SerializeField] ProgramSelectPanel _programPanel;
@@ -31,6 +48,10 @@ public class LobbyView : MonoBehaviour
     [Header("System")]
     [SerializeField] TopBarView _topBar;
     [SerializeField] ConfirmPopup _confirmPopup;
+    [SerializeField] MenuPopup _menuPopup;
+    [SerializeField] SettingsPopup _settingsPopup;
+    [SerializeField] BuildTutorial _tutorial;
+    [SerializeField] ModuleInfoView _moduleInfo;
 
     [Header("Data")]
     private SaveManager _saveManager;
@@ -99,11 +120,23 @@ public class LobbyView : MonoBehaviour
 
         _buildCard.Initialize(TryDeploy, onHover: () => ChangePanel(PANEL_INDEX.BUILD));
 
-        // 상단 바 전원: 종료 확인
-        _topBar.Power.OnOpen += OpenQuit;
+        // 상단 바 전원: 설정, 시스템 종료, 닫기
+        _topBar.Power.OnOpen += OpenPowerMenu;
+        _topBar.Power.OnHover += () => _topBar.Power.SetSelected(true);
+        _topBar.Power.OnExit += () => _topBar.Power.SetSelected(false);
+
+        _modulePanel.FocusChanged -= RefreshModuleInfo;
+        _modulePanel.FocusChanged += RefreshModuleInfo;
+        _programPanel.FocusChanged -= RefreshModuleInfo;
+        _programPanel.FocusChanged += RefreshModuleInfo;
+        _moduleInfo.OnBadgeClick -= OnInfoKey;
+        _moduleInfo.OnBadgeClick += OnInfoKey;
+
+        _tutorial.OnStepChanged -= OnTutorialStepChanged;
+        _tutorial.OnStepChanged += OnTutorialStepChanged;
 
         _buildLog.Clear();
-        _buildLog.AddLine($"$ ./build --slots {_maxModuleCount}");
+        _buildLog.AddLine(UIText.Format(_LOG_BUILD_START, _maxModuleCount));
         RefreshBuildCard();
     }
 
@@ -111,6 +144,10 @@ public class LobbyView : MonoBehaviour
     private void RefreshBuildCard()
     {
         _buildCard.Bind(_selectedProgram, _selectedModules, _maxModuleCount);
+        _tutorial.Refresh(_selectedProgram != null, _buildCard.IsDeployable);
+
+        // 빌드 패널 [i]는 선택한 프로그램을 따라감
+        RefreshModuleInfo();
     }
 
     /// <summary>
@@ -123,29 +160,98 @@ public class LobbyView : MonoBehaviour
         var result = story.Events.Evaluate(StoryTrigger.BUILD_ENTER, context, story.Random);
 
         if (!result.IsAppear || !story.Dialogues.HasGroup(result.GroupId))
+        {
+            StartTutorial();
+            return;
+        }
+
+        GameManager.Instance.StoryPlayer.Play(result.GroupId, result.View, onFinished: StartTutorial);
+    }
+
+    /// <summary>
+    /// 최초 플레이거나 설정에서 튜토리얼 보기를 켰을 때만
+    /// </summary>
+    private void StartTutorial()
+    {
+        var context = _saveManager.GetStoryContext();
+        if (!context.IsFirstPlay && !SettingManager.Instance.ShowTutorial)
             return;
 
-        GameManager.Instance.StoryPlayer.Play(result.GroupId, result.View, onFinished: null);
+        var story = GameManager.Instance.Story;
+        var result = story.Events.Evaluate(StoryTrigger.BUILD_TUTORIAL, context, story.Random);
+
+        if (!result.IsAppear || result.View != StoryViewType.HINT)
+            return;
+
+        if (!story.Dialogues.TryGetEntry(result.GroupId, out var entry))
+            return;
+
+        _tutorial.Begin(entry);
+        _tutorial.Refresh(_selectedProgram != null, _buildCard.IsDeployable);
+    }
+
+    // 단계가 바뀌면 그 단계 패널로 강제 이동
+    private void OnTutorialStepChanged(BuildTutorialStep step)
+    {
+        switch (step)
+        {
+            case BuildTutorialStep.PROGRAM:
+                ChangePanel(PANEL_INDEX.PROGRAM);
+                break;
+            case BuildTutorialStep.MODULE:
+                ChangePanel(PANEL_INDEX.MODULE);
+                break;
+            case BuildTutorialStep.DEPLOY:
+                ChangePanel(PANEL_INDEX.BUILD);
+                break;
+        }
+    }
+
+    // 튜토리얼 중에는 지금 단계 패널만 (배포 단계는 자유)
+    private bool IsPanelLocked(PANEL_INDEX panel)
+    {
+        if (!_tutorial.IsLocked)
+            return false;
+
+        // 모듈 단계에서는 프로그램 다시 고르기 가능
+        return _tutorial.Step switch
+        {
+            BuildTutorialStep.PROGRAM => panel != PANEL_INDEX.PROGRAM,
+            BuildTutorialStep.MODULE => panel == PANEL_INDEX.BUILD,
+            _ => false,
+        };
     }
 
     private void OnDeploy()
     {
+        // 튜토리얼 한 번 봤으면 설정도 끔
+        if (_tutorial.IsActive)
+        {
+            _tutorial.Finish();
+            SettingManager.Instance.SetShowTutorial(false);
+        }
+
         // 시작 스토리 보고 런 시작
         var gameManager = GameManager.Instance;
         var story = gameManager.Story;
         var context = _saveManager.GetStoryContext();
         var result = story.Events.Evaluate(StoryTrigger.RUN_START, context, story.Random);
 
+        // 첫 배포를 하면 최초 플레이 끝 (최초 스토리, 튜토리얼 다시 안 나옴)
+        // 시작 스토리가 없어도 기록해야 함
+        var isFirstPlay = context.IsFirstPlay;
+
         if (!result.IsAppear || !story.Dialogues.HasGroup(result.GroupId))
         {
+            if (isFirstPlay)
+                _saveManager.MarkFirstOpeningSeen();
+
             StartRun();
             return;
         }
 
-        var isFirstPlay = context.IsFirstPlay;
         gameManager.StoryPlayer.Play(result.GroupId, result.View, onFinished: () =>
         {
-            // 다 봤을 때만 기록
             if (isFirstPlay)
                 _saveManager.MarkFirstOpeningSeen();
 
@@ -164,7 +270,7 @@ public class LobbyView : MonoBehaviour
         _selectedProgram = programData;
         RefreshBuildCard();
 
-        _buildLog.AddLine($"$ chmod +x ./{programData.id} ... <color=#4DFF73>OK</color>");
+        _buildLog.AddLine(UIText.Format(_LOG_PROGRAM_LOAD, programData.id));
         LogIfReady();
     }
 
@@ -173,7 +279,7 @@ public class LobbyView : MonoBehaviour
         _selectedProgram = null;
         RefreshBuildCard();
 
-        _buildLog.AddLine($"$ rm ./{programData.id}");
+        _buildLog.AddLine(UIText.Format(_LOG_PROGRAM_UNLOAD, programData.id));
     }
 
     private void OnModuleSelected(CommandData commandData)
@@ -181,7 +287,7 @@ public class LobbyView : MonoBehaviour
         _selectedModules.Add(commandData);
         RefreshBuildCard();
 
-        _buildLog.AddLine($"$ load {commandData.id}.so [{_selectedModules.Count}/{_maxModuleCount}]");
+        _buildLog.AddLine(UIText.Format(_LOG_MODULE_LOAD, commandData.id, _selectedModules.Count, _maxModuleCount));
         LogIfReady();
     }
 
@@ -194,13 +300,13 @@ public class LobbyView : MonoBehaviour
 
         RefreshBuildCard();
 
-        _buildLog.AddLine($"$ unload {commandData.id}.so [{_selectedModules.Count}/{_maxModuleCount}]");
+        _buildLog.AddLine(UIText.Format(_LOG_MODULE_UNLOAD, commandData.id, _selectedModules.Count, _maxModuleCount));
     }
 
     private void LogIfReady()
     {
         if (_buildCard.IsDeployable)
-            _buildLog.AddLine("> build ready. press <color=#4DFF73>[Enter]</color>");
+            _buildLog.AddLine(UIText.Get(_LOG_BUILD_READY));
     }
 
     /// <summary>
@@ -208,11 +314,8 @@ public class LobbyView : MonoBehaviour
     /// </summary>
     public void OnDeployKey()
     {
-        if (_confirmPopup.IsOpen)
-        {
-            _confirmPopup.OnConfirm();
+        if (TryConfirmPopup())
             return;
-        }
 
         if (TerminalPopup.IsAnyOpen)
             return;
@@ -226,11 +329,11 @@ public class LobbyView : MonoBehaviour
         {
             _buildCard.DenyDeploy();
 
-            var reason = _selectedProgram == null
-                ? "no program loaded"
-                : $"modules {_selectedModules.Count}/{_maxModuleCount}";
+            var log = _selectedProgram == null
+                ? UIText.Get(_LOG_DEPLOY_NO_PROGRAM)
+                : UIText.Format(_LOG_DEPLOY_NO_MODULE, _selectedModules.Count, _maxModuleCount);
 
-            _buildLog.AddLine($"<color=#FF5A5A>! deploy failed: {reason}</color>");
+            _buildLog.AddLine(log);
             return;
         }
 
@@ -242,6 +345,18 @@ public class LobbyView : MonoBehaviour
         if (_confirmPopup.IsOpen)
         {
             _confirmPopup.OnNavigate(direction);
+            return;
+        }
+
+        if (_menuPopup.IsOpen)
+        {
+            _menuPopup.OnNavigate(direction);
+            return;
+        }
+
+        if (_settingsPopup.IsOpen)
+        {
+            _settingsPopup.OnNavigate(direction);
             return;
         }
 
@@ -267,6 +382,9 @@ public class LobbyView : MonoBehaviour
             return;
         }
 
+        if (TerminalPopup.IsAnyOpen)
+            return;
+
         var index = (int)_currentPanel + direction;
         if (index < 0)
         {
@@ -284,6 +402,9 @@ public class LobbyView : MonoBehaviour
 
     private void FocusBySlot(PANEL_INDEX panel, int slot)
     {
+        if (IsPanelLocked(panel))
+            return;
+
         ChangePanel(panel);
 
         switch (panel)
@@ -305,7 +426,7 @@ public class LobbyView : MonoBehaviour
 
     private void ChangePanel(PANEL_INDEX nextPanel)
     {
-        if (_currentPanel == nextPanel)
+        if (_currentPanel == nextPanel || IsPanelLocked(nextPanel))
             return;
 
         switch (_currentPanel)
@@ -339,15 +460,14 @@ public class LobbyView : MonoBehaviour
                 _buildCard.SetState(isFocused: true);
                 break;
         }
+
+        RefreshModuleInfo();
     }
 
     public void OnConfirm()
     {
-        if (_confirmPopup.IsOpen)
-        {
-            _confirmPopup.OnConfirm();
+        if (TryConfirmPopup())
             return;
-        }
 
         switch (_currentPanel)
         {
@@ -368,7 +488,59 @@ public class LobbyView : MonoBehaviour
         if (TerminalPopup.TryCloseTop())
             return;
 
+        if (DenyIfTutorialLocked())
+            return;
+
+        OpenMenu();
+    }
+
+    // 열린 팝업에 확인 키 전달
+    private bool TryConfirmPopup()
+    {
+        if (_confirmPopup.IsOpen)
+            _confirmPopup.OnConfirm();
+        else if (_menuPopup.IsOpen)
+            _menuPopup.OnConfirm();
+        else if (_settingsPopup.IsOpen)
+            _settingsPopup.OnConfirm();
+        else
+            return false;
+
+        return true;
+    }
+
+    // ESC 메뉴: 설정, 빌드 취소, 닫기 (닫기는 창만 닫음)
+    private void OpenMenu()
+    {
+        var labels = new[] { UIText.Get(_SETTINGS), UIText.Get(_BUILD_CANCEL), UIText.Get(_CLOSE) };
+        var actions = new Action[] { OpenSettings, OpenStopBuild, null };
+
+        _menuPopup.Open(BUILD_WINDOW_TITLE, MENU_PROMPT, UIText.Get(_MENU), labels, actions);
+    }
+
+    private void OpenSettings()
+    {
+        // 게임 중에는 사운드 설정만
+        _settingsPopup.Open(showGameOptions: false);
+    }
+
+    private void OpenStopBuild()
+    {
         _confirmPopup.Open(BUILD_WINDOW_TITLE, STOP_PROMPT, UIText.Get(_BUILD_STOP_CONFIRM), onYes: StopBuild);
+    }
+
+    private void OpenPowerMenu()
+    {
+        if (TerminalPopup.IsAnyOpen)
+            return;
+
+        if (DenyIfTutorialLocked())
+            return;
+
+        var labels = new[] { UIText.Get(_SETTINGS), UIText.Get(_SHUTDOWN), UIText.Get(_CLOSE) };
+        var actions = new Action[] { OpenSettings, OpenQuit, null };
+
+        _menuPopup.Open(QUIT_WINDOW_TITLE, POWER_PROMPT, UIText.Get(_MENU), labels, actions);
     }
 
     private void OpenQuit()
@@ -377,6 +549,83 @@ public class LobbyView : MonoBehaviour
             return;
 
         _confirmPopup.Open(QUIT_WINDOW_TITLE, QUIT_PROMPT, UIText.Get(_QUIT_CONFIRM), onYes: Quit);
+    }
+
+    /// <summary>
+    /// [i] 포커스된 카드 설명 열기/닫기
+    /// 프로그램 패널: 포커스 프로그램, 모듈 패널: 포커스 모듈, 빌드 패널: 선택한 프로그램
+    /// </summary>
+    public void OnInfoKey()
+    {
+        if (TerminalPopup.IsAnyOpen)
+            return;
+
+        if (_moduleInfo.IsOpen)
+        {
+            _moduleInfo.Close();
+            RefreshModuleInfo();
+            return;
+        }
+
+        if (!TryUpdateInfo(open: true))
+            SoundPlayer.Play(SoundPlayer.ERROR);
+    }
+
+    // 포커스가 바뀌면 창이 열려 있으면 내용을, 닫혀 있으면 [i] 배지 위치를 바꿈
+    private void RefreshModuleInfo()
+    {
+        if (!TryUpdateInfo(_moduleInfo.IsOpen))
+            _moduleInfo.Clear();
+    }
+
+    /// <param name="open">창을 열지, false면 배지만</param>
+    private bool TryUpdateInfo(bool open)
+    {
+        switch (_currentPanel)
+        {
+            case PANEL_INDEX.PROGRAM:
+                if (!_programPanel.TryGetFocused(out var program, out var programCard))
+                    return false;
+
+                if (open)
+                    _moduleInfo.ShowProgram(program, programCard);
+                else
+                    _moduleInfo.ShowBadge(programCard);
+                return true;
+
+            case PANEL_INDEX.MODULE:
+                if (!_modulePanel.TryGetFocused(out var module, out var moduleCard))
+                    return false;
+
+                if (open)
+                    _moduleInfo.Show(module, null, moduleCard);
+                else
+                    _moduleInfo.ShowBadge(moduleCard);
+                return true;
+
+            case PANEL_INDEX.BUILD:
+                if (_selectedProgram == null)
+                    return false;
+
+                var buildCard = (RectTransform)_buildCard.transform;
+                if (open)
+                    _moduleInfo.ShowProgram(_selectedProgram, buildCard);
+                else
+                    _moduleInfo.ShowBadge(buildCard);
+                return true;
+        }
+
+        return false;
+    }
+
+    // 배포 가능해질 때까지 종료, 중지 막음
+    private bool DenyIfTutorialLocked()
+    {
+        if (!_tutorial.IsLocked)
+            return false;
+
+        SoundPlayer.Play(SoundPlayer.ERROR);
+        return true;
     }
 
     private void StopBuild()

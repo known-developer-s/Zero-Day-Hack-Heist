@@ -7,13 +7,14 @@ using UnityEngine.EventSystems;
 /// 바탕화면/상단 바 아이콘
 /// 호버: 포커스, 클릭: 실행
 /// </summary>
-public class DesktopIconView : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler
+public class DesktopIconView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
     [Tooltip("없어도 됨")]
     [SerializeField] private TMP_Text _label;
     [SerializeField] private GameObject _selection;
 
     public event Action OnHover;
+    public event Action OnExit;
     public event Action OnOpen;
 
     private void Awake()
@@ -36,6 +37,11 @@ public class DesktopIconView : MonoBehaviour, IPointerEnterHandler, IPointerClic
     public void OnPointerEnter(PointerEventData eventData)
     {
         OnHover?.Invoke();
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        OnExit?.Invoke();
     }
 
     public void OnPointerClick(PointerEventData eventData)

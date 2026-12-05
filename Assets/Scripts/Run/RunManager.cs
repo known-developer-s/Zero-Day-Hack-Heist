@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 /// 런 씬 진행 담당
 /// RunFlow 단계에 맞춰 화면 전환, 스토리, 전투 연결
 /// </summary>
-public class RunManager : MonoBehaviour
+public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
 {
 
     // 테스트용 프로그램 (런 씬 바로 실행할 때)
@@ -16,6 +16,8 @@ public class RunManager : MonoBehaviour
     [Header("Views")]
     [SerializeField] private SectorEntryView _sectorEntryView;
     [SerializeField] private RewardView _rewardView;
+    [SerializeField] private RunFailView _failView;
+    [SerializeField] private ModulePickView _modulePick;
 
     [Header("Battle")]
     [SerializeField] private GameObject _battleRoot;
@@ -32,12 +34,50 @@ public class RunManager : MonoBehaviour
     // 이번 섹터 방해 설명
     private string _hinderLabel = string.Empty;
 
+    // 이번 섹터에 방해가 걸렸는지 (다음 타겟에 기믹 ??? 표시)
+    private bool _hasGimmick;
+
+    private RunShop _shop;
+
+    private const string _PICK_MODULE = "pick_module";
+    private const string _PICK_UNINSTALL = "pick_uninstall";
+    private const string _SELL_MODULE = "sell_module";
+    private const string _SELL_PATCH = "sell_patch";
+    private const string _MODULE_PACK = "module_pack";
+    private const string _PATCH_PACK = "patch_pack";
+    private const string _PACK_PICK = "pack_pick";
+    private const string PATCH_FORMAT = "{0}.patch";
+    private const string PATCH_PREFIX = "patch_";
+    private const string _HACK_CONFIRM = "hack_confirm";
+
+    // 콘솔 로그
+    private const string _LOG_BATTLE_LOSE = "log_battle_lose";
+    private const string _LOG_BATTLE_START = "log_battle_start";
+    private const string _LOG_BATTLE_WIN = "log_battle_win";
+    private const string _LOG_FULL_INTEGRITY = "log_full_integrity";
+    private const string _LOG_INSTALL = "log_install";
+    private const string _LOG_NO_CREDIT = "log_no_credit";
+    private const string _LOG_NO_PATCH_SLOT = "log_no_patch_slot";
+    private const string _LOG_NODE_ENTER = "log_node_enter";
+    private const string _LOG_PATCH = "log_patch";
+    private const string _LOG_REPAIR = "log_repair";
+    private const string _LOG_MODULE_FULL = "log_module_full";
+    private const string _LOG_LAST_MODULE = "log_last_module";
+    private const string _LOG_LAST_ATTACK = "log_last_attack";
+    private const string _LOG_REROLL = "log_reroll";
+    private const string _LOG_REROLL_NONE = "log_reroll_none";
+    private const string _PICK_REPLACE = "pick_replace";
+    private const string _LOG_NO_CANDIDATE = "log_no_candidate";
+    private const string _LOG_SELL = "log_sell";
+    private const string _LOG_PACK_OPEN = "log_pack_open";
+    private const string MODULE_FORMAT = "{0}.so";
+
     private readonly List<ProgramModel> _playerAgents = new();
     private readonly List<ProgramModel> _enemyAgents = new();
 
     #region Lifecycle
 
-    private void Start()
+    public override void EnterScene()
     {
         var gameManager = GameManager.Instance;
         _saveManager = gameManager.SaveManager;
@@ -50,13 +90,34 @@ public class RunManager : MonoBehaviour
         _battleManager.OnBattleVictory += HandleBattleVictory;
         _battleManager.OnBattleDefeat += HandleBattleDefeat;
 
+        _view.Initialize(onQuitRun: QuitRun);
+
+        _shop = new RunShop(_run);
+        _sectorEntryView.OnBuy += BuyOffer;
+        _sectorEntryView.OnUninstall += OpenUninstall;
+        _sectorEntryView.OnReroll += Reroll;
+        _sectorEntryView.OnStartRequested += ConfirmStart;
+
+        // 입력 켠 다음에 시작해야 스토리 중에 입력이 꺼짐
+        _inputHandler.enabled = true;
+
         _flow = new RunFlow(GameConstants.TotalSectors);
         _flow.OnPhaseChanged += HandlePhaseChanged;
         _flow.Start();
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
+        base.OnDestroy();
+
+        if (_sectorEntryView != null)
+        {
+            _sectorEntryView.OnBuy -= BuyOffer;
+            _sectorEntryView.OnUninstall -= OpenUninstall;
+            _sectorEntryView.OnReroll -= Reroll;
+            _sectorEntryView.OnStartRequested -= ConfirmStart;
+        }
+
         if (_flow != null)
             _flow.OnPhaseChanged -= HandlePhaseChanged;
 
@@ -82,6 +143,9 @@ public class RunManager : MonoBehaviour
     {
         _battleRoot.SetActive(phase == RunPhase.BATTLE);
 
+        // 콘솔 로그는 항상 (나중에 스토리 줄도 여기로)
+        _view.SetLogVisible(true);
+
         switch (phase)
         {
             case RunPhase.SECTOR_ENTRY:
@@ -93,11 +157,11 @@ public class RunManager : MonoBehaviour
                 break;
 
             case RunPhase.REWARD:
-                _rewardView.Show(onContinue: _flow.FinishReward);
+                ShowVictory(isBoss: false, next: _flow.FinishReward);
                 break;
 
             case RunPhase.SECTOR_CLEAR:
-                PlayEvent(StoryTrigger.SECTOR_CLEAR, _flow.FinishSectorClear);
+                ShowVictory(isBoss: true, next: () => PlayEvent(StoryTrigger.SECTOR_CLEAR, _flow.FinishSectorClear));
                 break;
 
             case RunPhase.RUN_CLEAR:
@@ -105,13 +169,101 @@ public class RunManager : MonoBehaviour
                 break;
 
             case RunPhase.RUN_FAIL:
-                FinishRun(isClear: false);
+                _failView.Show(_flow.Sector, _flow.NodeIndex, _run, onQuit: QuitRun);
                 break;
         }
     }
 
+    #region Input
+
+    /// <summary>
+    /// Enter: 노드 화면은 포커스 칸 실행, 보상은 선택, 실패는 강제 종료
+    /// </summary>
+    public void OnEnterKey()
+    {
+        if (_modulePick.IsOpen)
+            _modulePick.Activate();
+        else if (_failView.IsOpen)
+            _failView.Confirm();
+        else if (_rewardView.IsOpen)
+            _rewardView.PickFocused();
+        else if (_sectorEntryView.IsOpen)
+            _sectorEntryView.Activate(isEnter: true);
+    }
+
+    /// <summary>
+    /// Space: 노드 화면은 포커스 칸 실행, 보상은 선택
+    /// </summary>
+    public void OnSpaceKey()
+    {
+        if (_modulePick.IsOpen)
+            _modulePick.Activate();
+        else if (_failView.IsOpen)
+            _failView.Confirm();
+        else if (_rewardView.IsOpen)
+            _rewardView.PickFocused();
+        else if (_sectorEntryView.IsOpen)
+            _sectorEntryView.Activate(isEnter: false);
+    }
+
+    public void OnHorizontal(int direction)
+    {
+        if (_modulePick.IsOpen)
+            return;
+
+        if (_rewardView.IsOpen)
+            _rewardView.MoveFocus(direction);
+        else if (_sectorEntryView.IsOpen)
+            _sectorEntryView.OnHorizontal(direction);
+    }
+
+    public void OnVertical(int direction)
+    {
+        if (_modulePick.IsOpen)
+            _modulePick.MoveFocus(direction);
+        else if (_rewardView.IsOpen)
+            return;
+        else if (_sectorEntryView.IsOpen)
+            _sectorEntryView.OnVertical(direction);
+    }
+
+    /// <summary>
+    /// ESC를 화면이 먼저 쓰면 true (패널에서 나오기)
+    /// </summary>
+    public bool OnCancelKey()
+    {
+        if (_modulePick.IsOpen)
+        {
+            _modulePick.Back();
+            return true;
+        }
+
+        // 보상은 꼭 골라야 해서 ESC 막음 (상세는 뒤로)
+        if (_rewardView.IsOpen)
+        {
+            _rewardView.DenyCancel();
+            return true;
+        }
+
+        return _sectorEntryView.IsOpen && _sectorEntryView.Cancel();
+    }
+
+    public void OnInfoKey()
+    {
+        if (_modulePick.IsOpen || _rewardView.IsOpen)
+            return;
+
+        if (_sectorEntryView.IsOpen)
+            _sectorEntryView.ToggleInfo();
+    }
+
+    #endregion
+
     private void EnterSector()
     {
+        _view.SetSector(_flow.Sector);
+        _view.AddLog(UIText.Format(_LOG_NODE_ENTER, _flow.Sector, _flow.NodeIndex + 1));
+
         // 두 번째 칸부터는 스토리 없음
         if (!_flow.IsFirstNodeOfSector)
         {
@@ -125,6 +277,7 @@ public class RunManager : MonoBehaviour
         var help = _story.Events.Evaluate(StoryTrigger.SECTOR_ENTER, StoryEventSlot.HELP, context, _story.Random);
 
         _hinderLabel = string.Empty;
+        _hasGimmick = hinder.IsAppear;
 
         if (hinder.IsAppear)
         {
@@ -141,7 +294,36 @@ public class RunManager : MonoBehaviour
 
     private void ShowSectorEntry()
     {
-        _sectorEntryView.Show(_flow.Sector, _flow.NodeIndex, _hinderLabel, onEnter: _flow.EnterBattle);
+        // 다음 전투 미리보기 (발라트로 블라인드처럼 간단히)
+        var battleData = DataLoader.GetBattleData(GetBattleId(_flow.Sector, _flow.NodeIndex));
+        var enemies = new List<EnemyData>();
+        if (battleData != null)
+        {
+            for (int i = 0, iMax = battleData.enemies.Length; i < iMax; i++)
+            {
+                var enemy = DataLoader.GetEnemyData(battleData.enemies[i]);
+                if (enemy != null)
+                    enemies.Add(enemy);
+            }
+        }
+
+        _shop.Restock();
+        _sectorEntryView.Show(_flow.Sector, _flow.NodeIndex, enemies, GetBattleChips(_flow.IsBossNode), _hasGimmick, onEnter: _flow.EnterBattle);
+        RefreshShop();
+    }
+
+    private static int GetBattleChips(bool isBoss)
+    {
+        return isBoss ? GameConstants.BossBattleChips : GameConstants.NormalBattleChips;
+    }
+
+    /// <summary>
+    /// 실패 화면 강제 종료, ESC 메뉴 전투 종료
+    /// 다시 시작할지 묻고 실패로 기록한 뒤 메인 메뉴로
+    /// </summary>
+    private void QuitRun()
+    {
+        _view.OpenRestartConfirm(onYes: () => FinishRun(isClear: false));
     }
 
     private void FinishRun(bool isClear)
@@ -160,11 +342,14 @@ public class RunManager : MonoBehaviour
                 _saveManager.RecordRunFail();
 
             GameManager.Instance.EndRun();
-            SceneLoader.Load(SceneLoader.BUILD);
+
+            // 클리어는 빌드 씬, 실패나 포기는 처음부터 (메인 메뉴)
+            SceneLoader.Load(isClear ? SceneLoader.BUILD : SceneLoader.MAIN_MENU);
         });
     }
 
-    private void PlayEvent(StoryTrigger trigger, Action next)
+    // 전투 쪽에서 BATTLE, BATTLE_WIN, BATTLE_LOSE 부를 때도 사용
+    public void PlayEvent(StoryTrigger trigger, Action next)
     {
         var context = _saveManager.GetStoryContext(_flow.Sector);
         var result = _story.Events.Evaluate(trigger, context, _story.Random);
@@ -186,6 +371,337 @@ public class RunManager : MonoBehaviour
         }
 
         _storyPlayer.Play(groupId, view, next);
+    }
+
+    #endregion
+
+    #region Shop, Reward
+
+    // 실수로 누르는 것 막으려고 확인 창
+    private void ConfirmStart()
+    {
+        _view.OpenConfirm(UIText.Get(_HACK_CONFIRM), onYes: _sectorEntryView.StartBattle);
+    }
+
+    private void BuyOffer(int index)
+    {
+        if (index < 0 || index >= _shop.Offers.Count)
+            return;
+
+        var offer = _shop.Offers[index];
+        if (offer.IsSold)
+            return;
+
+        if (_run.Chips < offer.Price)
+        {
+            _sectorEntryView.DenyItem(index);
+            _view.AddLog(UIText.Format(_LOG_NO_CREDIT, offer.Price, _run.Chips));
+            return;
+        }
+
+        if (!CanApply(offer))
+        {
+            _sectorEntryView.DenyItem(index);
+            LogDenyReason(offer);
+            return;
+        }
+
+        // 팩은 돈 내고 바로 후보 고르기 창
+        if (offer.Type == RunOfferType.MODULE_PACK || offer.Type == RunOfferType.PATCH_PACK)
+        {
+            _run.TrySpendChips(offer.Price);
+            offer.MarkSold();
+            SoundPlayer.Play(SoundPlayer.SELECT);
+            RefreshShop();
+            OpenPack(offer.Type);
+            return;
+        }
+
+        ApplyOffer(offer, () =>
+        {
+            _run.TrySpendChips(offer.Price);
+            offer.MarkSold();
+            SoundPlayer.Play(SoundPlayer.SELECT);
+            RefreshShop();
+        });
+    }
+
+    private void RefreshShop()
+    {
+        var canReroll = _shop.HasSold() && _run.Chips >= GameConstants.ShopRerollPrice;
+        _sectorEntryView.RefreshShop(_shop.Offers, _run, CanApply, canReroll);
+    }
+
+    // 산 칸을 다시 살 수 있게
+    private void Reroll()
+    {
+        if (!_shop.HasSold())
+        {
+            _sectorEntryView.DenyReroll();
+            _view.AddLog(UIText.Get(_LOG_REROLL_NONE));
+            return;
+        }
+
+        if (!_run.TrySpendChips(GameConstants.ShopRerollPrice))
+        {
+            _sectorEntryView.DenyReroll();
+            _view.AddLog(UIText.Format(_LOG_NO_CREDIT, GameConstants.ShopRerollPrice, _run.Chips));
+            return;
+        }
+
+        _shop.Restock();
+        _view.AddLog(UIText.Get(_LOG_REROLL));
+        SoundPlayer.Play(SoundPlayer.SELECT);
+        RefreshShop();
+    }
+
+    private void OpenPack(RunOfferType packType)
+    {
+        var isModule = packType == RunOfferType.MODULE_PACK;
+        var pack = isModule ? _shop.CreateModulePack() : _shop.CreatePatchPack();
+        var title = UIText.Get(isModule ? _MODULE_PACK : _PATCH_PACK);
+
+        _view.AddLog(UIText.Format(_LOG_PACK_OPEN, isModule ? "modules" : "patches"));
+        _rewardView.ShowPack(title, UIText.Get(_PACK_PICK), pack, CanApply, LogDenyReason, ApplyOffer, onDone: RefreshShop);
+    }
+
+    #region Uninstall
+
+    // 언인스톨: 모듈 고르기 → 모듈 판매 또는 패치 판매
+    private void OpenUninstall()
+    {
+        var modules = _run.Modules;
+        if (modules.Count == 0)
+        {
+            _sectorEntryView.DenyUninstall();
+            return;
+        }
+
+        _modulePick.Open(UIText.Get(_PICK_UNINSTALL), modules, canPick: _ => true, onPick: OpenSellMenu, onBack: null);
+    }
+
+    private void OpenSellMenu(ModuleModel module)
+    {
+        var labels = new List<string> { string.Format(UIText.Get(_SELL_MODULE), GameConstants.ModuleSellPrice) };
+        var actions = new List<Action> { () => SellModule(module) };
+
+        var patches = module.InstalledPatches;
+        for (int i = 0, iMax = patches.Count; i < iMax; i++)
+        {
+            var patch = patches[i];
+            var patchName = string.Format(PATCH_FORMAT, patch.Data.id.Replace(PATCH_PREFIX, string.Empty));
+            labels.Add(string.Format(UIText.Get(_SELL_PATCH), patchName, GameConstants.PatchSellPrice));
+            actions.Add(() => SellPatch(module, patch));
+        }
+
+        _view.OpenPicker(string.Format(MODULE_FORMAT, module.Command.Data.GetName()), labels.ToArray(), actions.ToArray());
+    }
+
+    private void SellModule(ModuleModel module)
+    {
+        if (!CanRemoveModule(module, null))
+        {
+            SoundPlayer.Play(SoundPlayer.ERROR);
+            LogRemoveDeny();
+            return;
+        }
+
+        RemoveAndRefund(module);
+        RefreshShop();
+    }
+
+    /// <summary>
+    /// 빼도 되는지 (마지막 모듈, 마지막 공격형은 남김)
+    /// </summary>
+    /// <param name="incoming">교체로 들어올 모듈 (판매면 null)</param>
+    private bool CanRemoveModule(ModuleModel module, CommandData incoming)
+    {
+        if (incoming == null && _run.Modules.Count <= 1)
+            return false;
+
+        if (module.Command.Data.type != CommandType.Attack)
+            return true;
+
+        if (incoming != null && incoming.type == CommandType.Attack)
+            return true;
+
+        // 남는 공격형이 있어야 함
+        for (int i = 0, iMax = _run.Modules.Count; i < iMax; i++)
+        {
+            var other = _run.Modules[i];
+            if (other != module && other.Command.Data.type == CommandType.Attack)
+                return true;
+        }
+        return false;
+    }
+
+    private void LogRemoveDeny()
+    {
+        _view.AddLog(UIText.Get(_run.Modules.Count <= 1 ? _LOG_LAST_MODULE : _LOG_LAST_ATTACK));
+    }
+
+    // 판매, 교체 공통 (판매가 돌려받음)
+    private void RemoveAndRefund(ModuleModel module)
+    {
+        _run.RemoveModule(module);
+        _run.AddChips(GameConstants.ModuleSellPrice, isEarned: false);
+        _view.AddLog(UIText.Format(_LOG_SELL, $"{module.Command.Data.id}.so", GameConstants.ModuleSellPrice));
+        SoundPlayer.Play(SoundPlayer.SELECT);
+    }
+
+    private void SellPatch(ModuleModel module, PatchModel patch)
+    {
+        _run.RemovePatch(module, patch);
+        _run.AddChips(GameConstants.PatchSellPrice, isEarned: false);
+        _view.AddLog(UIText.Format(_LOG_SELL, patch.Data.id, GameConstants.PatchSellPrice));
+        SoundPlayer.Play(SoundPlayer.SELECT);
+        RefreshShop();
+    }
+
+    #endregion
+
+    private void ShowVictory(bool isBoss, Action next)
+    {
+        var chips = GetBattleChips(isBoss);
+        _run.AddChips(chips);
+        _run.RecordKill();
+
+        _rewardView.Show(isBoss, chips, _shop.CreateRewards(), GameConstants.RewardPickCount, CanApply, LogDenyReason, ApplyOffer, next);
+    }
+
+    /// <summary>
+    /// 돈 말고 다른 이유로 못 고르는지
+    /// 수리: 무결성 가득, 모듈 팩: 뽑을 모듈 없음, 패치: 자리 남은 모듈 없음
+    /// 모듈이 가득 차면 막지 않고 교체할 모듈을 고르게 함
+    /// </summary>
+    private bool CanApply(RunOffer offer)
+    {
+        switch (offer.Type)
+        {
+            case RunOfferType.REPAIR:
+                return _run.Player.CurrentIntegrity < _run.Player.MaxIntegrity;
+
+            case RunOfferType.MODULE:
+                return true;
+
+            case RunOfferType.MODULE_PACK:
+                return _shop.HasModuleCandidate();
+
+            case RunOfferType.PATCH:
+            case RunOfferType.PATCH_PACK:
+                for (int i = 0, iMax = _run.Modules.Count; i < iMax; i++)
+                {
+                    if (RunState.CanAddPatch(_run.Modules[i]))
+                        return true;
+                }
+                return false;
+
+            default:
+                return true;
+        }
+    }
+
+    private void LogDenyReason(RunOffer offer)
+    {
+        switch (offer.Type)
+        {
+            case RunOfferType.REPAIR:
+                _view.AddLog(UIText.Get(_LOG_FULL_INTEGRITY));
+                break;
+
+            case RunOfferType.MODULE_PACK:
+                _view.AddLog(UIText.Get(_LOG_NO_CANDIDATE));
+                break;
+
+            case RunOfferType.PATCH:
+            case RunOfferType.PATCH_PACK:
+                _view.AddLog(UIText.Get(_LOG_NO_PATCH_SLOT));
+                break;
+        }
+    }
+
+    /// <summary>
+    /// 상점 구매, 보상 선택 공통
+    /// 패치면 설치할 모듈 고르는 창을 띄우고, 고르면 onApplied
+    /// </summary>
+    private void ApplyOffer(RunOffer offer, Action onApplied)
+    {
+        switch (offer.Type)
+        {
+            case RunOfferType.MODULE:
+                ApplyModule(offer.Id, onApplied);
+                break;
+
+            case RunOfferType.PATCH:
+                ApplyPatch(offer.Id, onApplied);
+                break;
+
+            case RunOfferType.REPAIR:
+                _run.Repair(GameConstants.RepairAmount);
+                _view.AddLog(UIText.Format(_LOG_REPAIR, GameConstants.RepairAmount));
+                onApplied?.Invoke();
+                break;
+        }
+    }
+
+    // 가득 찼으면 뺄 모듈 고르기 (판매가 돌려받고 교체)
+    private void ApplyModule(string commandId, Action onApplied)
+    {
+        var data = DataLoader.GetCommandData(commandId);
+        if (data == null)
+            return;
+
+        if (_run.IsModuleFull)
+        {
+            _view.AddLog(UIText.Format(_LOG_MODULE_FULL, GameConstants.MaxModuleCount));
+            _modulePick.Open(UIText.Get(_PICK_REPLACE), _run.Modules,
+                canPick: module => CanRemoveModule(module, data),
+                onPick: module =>
+                {
+                    RemoveAndRefund(module);
+                    InstallModule(data, onApplied);
+                },
+                onBack: null);
+            return;
+        }
+
+        InstallModule(data, onApplied);
+    }
+
+    private void InstallModule(CommandData data, Action onApplied)
+    {
+        var commandId = data.id;
+        _run.AddModule(data);
+        _view.AddLog(UIText.Format(_LOG_INSTALL, commandId));
+        onApplied?.Invoke();
+    }
+
+    private void ApplyPatch(string patchId, Action onApplied)
+    {
+        // 패치 자리가 남은 모듈만
+        var targets = new List<ModuleModel>();
+        for (int i = 0, iMax = _run.Modules.Count; i < iMax; i++)
+        {
+            if (RunState.CanAddPatch(_run.Modules[i]))
+                targets.Add(_run.Modules[i]);
+        }
+
+        if (targets.Count == 0)
+        {
+            SoundPlayer.Play(SoundPlayer.ERROR);
+            return;
+        }
+
+        // 자리 없는 모듈도 보여주되 못 고름
+        _modulePick.Open(UIText.Get(_PICK_MODULE), _run.Modules,
+            canPick: RunState.CanAddPatch,
+            onPick: target =>
+            {
+                _run.AddPatch(target, patchId);
+                _view.AddLog(UIText.Format(_LOG_PATCH, target.Command.Data.id, patchId));
+                onApplied?.Invoke();
+            },
+            onBack: null);
     }
 
     #endregion
@@ -223,6 +739,7 @@ public class RunManager : MonoBehaviour
             return;
         }
 
+        _view.AddLog(UIText.Format(_LOG_BATTLE_START, _enemyAgents.Count));
         _battleView.SetupLayerButtons(GameConstants.GetMaxLayerBySector(_flow.Sector));
         _battleManager.StartBattle(_playerAgents, _enemyAgents, _run.NextBattleSeed());
     }
@@ -235,11 +752,13 @@ public class RunManager : MonoBehaviour
 
     private void HandleBattleVictory()
     {
+        _view.AddLog(UIText.Get(_LOG_BATTLE_WIN));
         _flow.WinBattle();
     }
 
     private void HandleBattleDefeat()
     {
+        _view.AddLog(UIText.Get(_LOG_BATTLE_LOSE));
         _flow.LoseBattle();
     }
 

@@ -13,6 +13,14 @@ public static class UIText
         return text.GetName();
     }
 
+    /// <summary>
+    /// {0} 같은 자리에 값 넣기 (콘솔 로그 등)
+    /// </summary>
+    public static string Format(string id, params object[] args)
+    {
+        return string.Format(Get(id), args);
+    }
+
     public static string GetDesc(string id)
     {
         var text = DataLoader.GetUIText(id);

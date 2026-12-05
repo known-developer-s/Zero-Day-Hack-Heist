@@ -1,3 +1,4 @@
+using System;
 using TMPro;
 using UnityEngine;
 
@@ -36,6 +37,15 @@ public class MainMenuView : MonoBehaviour
 
     private FOCUS _focus = FOCUS.GAME;
 
+    // 부팅 스토리는 게임 실행당 한 번
+    private static bool _hasBooted;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        _hasBooted = false;
+    }
+
     private bool IsAnyPopupOpen => TerminalPopup.IsAnyOpen;
 
     public void Initialize()
@@ -56,6 +66,37 @@ public class MainMenuView : MonoBehaviour
         SetFocus(FOCUS.GAME);
     }
 
+    /// <summary>
+    /// 메인 화면 진입 스토리 (처음 켰을 때는 부팅 스토리 먼저)
+    /// </summary>
+    public void PlayEnterStory()
+    {
+        if (_hasBooted)
+        {
+            PlayStory(StoryTrigger.MAIN_AFTER, next: null);
+            return;
+        }
+
+        _hasBooted = true;
+        PlayStory(StoryTrigger.MAIN_BEFORE, next: () => PlayStory(StoryTrigger.MAIN_AFTER, next: null));
+    }
+
+    private void PlayStory(StoryTrigger trigger, Action next)
+    {
+        var gameManager = GameManager.Instance;
+        var story = gameManager.Story;
+        var context = gameManager.SaveManager.GetStoryContext();
+        var result = story.Events.Evaluate(trigger, context, story.Random);
+
+        if (!result.IsAppear || !story.Dialogues.HasGroup(result.GroupId))
+        {
+            next?.Invoke();
+            return;
+        }
+
+        gameManager.StoryPlayer.Play(result.GroupId, result.View, next);
+    }
+
     public void OnNavigate(int direction)
     {
         if (_quitPopup.IsOpen)
@@ -71,7 +112,10 @@ public class MainMenuView : MonoBehaviour
         }
 
         if (_settingsPopup.IsOpen)
+        {
+            _settingsPopup.OnNavigate(direction);
             return;
+        }
 
         var index = Mathf.Clamp((int)_focus + direction, (int)FOCUS.POWER, (int)FOCUS.SETTINGS);
         SetFocus((FOCUS)index);

@@ -25,8 +25,20 @@ public class ColorPalette : ScriptableObject
 
     [Header("Speaker Colors")]
     [SerializeField] Color _speakerSystem = Color.white;
+    [SerializeField] Color _speakerPlayer = new(0.35f, 0.85f, 1f, 1f);
     [SerializeField] Color _speakerRed = new(1f, 0.35f, 0.35f, 1f);
     [SerializeField] Color _speakerGreen = new(0.4f, 0.9f, 0.5f, 1f);
+
+    [Header("Module Type")]
+    [SerializeField] Color _moduleAttack = new(1f, 0.45f, 0.35f, 1f);
+    [SerializeField] Color _moduleSupport = new(0.4f, 0.8f, 1f, 1f);
+
+    [Header("Story Panel")]
+    [SerializeField] Color _storyBackground = new(0.035f, 0.055f, 0.045f, 0.97f);
+    [SerializeField] Color _outlineSystem = new(0.6f, 0.65f, 0.62f, 0.8f);
+    [SerializeField] Color _outlinePlayer = new(0.35f, 0.85f, 1f, 0.8f);
+    [SerializeField] Color _outlineRed = new(1f, 0.35f, 0.35f, 0.8f);
+    [SerializeField] Color _outlineGreen = new(0.4f, 0.9f, 0.5f, 0.8f);
 
     static ColorPalette _instance;
     private static ColorPalette Instance
@@ -51,10 +63,35 @@ public class ColorPalette : ScriptableObject
     public static Color DefaultText => Instance._defaultText;
     public static Color TextLabel => Instance._textLabel;
 
+    public static Color StoryBackground => Instance._storyBackground;
+
+    /// <summary>
+    /// 모듈 아이콘 색 (공격형, 서포트형)
+    /// </summary>
+    public static Color GetModuleTypeColor(CommandType type)
+    {
+        return type == CommandType.Attack ? Instance._moduleAttack : Instance._moduleSupport;
+    }
+
+    /// <summary>
+    /// 대사 창, 말풍선 테두리 (화자별)
+    /// </summary>
+    public static Color GetSpeakerOutlineColor(SpeakerColor speaker)
+    {
+        return speaker switch
+        {
+            SpeakerColor.PLAYER => Instance._outlinePlayer,
+            SpeakerColor.RED_OBSERVER => Instance._outlineRed,
+            SpeakerColor.GREEN_OBSERVER => Instance._outlineGreen,
+            _ => Instance._outlineSystem,
+        };
+    }
+
     public static Color GetSpeakerColor(SpeakerColor speaker)
     {
         return speaker switch
         {
+            SpeakerColor.PLAYER => Instance._speakerPlayer,
             SpeakerColor.RED_OBSERVER => Instance._speakerRed,
             SpeakerColor.GREEN_OBSERVER => Instance._speakerGreen,
             _ => Instance._speakerSystem,

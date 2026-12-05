@@ -418,7 +418,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &3925262598314245855
 RectTransform:
   m_ObjectHideFlags: 0
@@ -455,7 +455,6 @@ MonoBehaviour:
   _body: {fileID: 9117983563311951741}
   _continueHint: {fileID: 3659533547876677695}
   _charsPerSecond: 60
-  _linePause: 0.3
 --- !u!1 &8499511058884984024
 GameObject:
   m_ObjectHideFlags: 0
@@ -567,6 +566,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 5892173401088195851}
     m_Modifications:
+    - target: {fileID: 2268107472242124102, guid: 7a2db6acb75bb8b42ba950a0f68c1332, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: -110
+      objectReference: {fileID: 0}
+    - target: {fileID: 2268107472242124102, guid: 7a2db6acb75bb8b42ba950a0f68c1332, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -20
+      objectReference: {fileID: 0}
+    - target: {fileID: 7085303443005623166, guid: 7a2db6acb75bb8b42ba950a0f68c1332, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 60
+      objectReference: {fileID: 0}
     - target: {fileID: 7265469262577215075, guid: 7a2db6acb75bb8b42ba950a0f68c1332, type: 3}
       propertyPath: m_Name
       value: '[Prefab]DialogueView'
@@ -650,6 +661,18 @@ PrefabInstance:
     - target: {fileID: 7986523838583070176, guid: 7a2db6acb75bb8b42ba950a0f68c1332, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8170144043552532807, guid: 7a2db6acb75bb8b42ba950a0f68c1332, type: 3}
+      propertyPath: m_margin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8779668800227212226, guid: 7a2db6acb75bb8b42ba950a0f68c1332, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 60
+      objectReference: {fileID: 0}
+    - target: {fileID: 8779668800227212226, guid: 7a2db6acb75bb8b42ba950a0f68c1332, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -26
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

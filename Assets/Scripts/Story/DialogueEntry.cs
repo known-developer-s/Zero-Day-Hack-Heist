@@ -32,15 +32,31 @@ public sealed class DialogueEntry
     public IReadOnlyList<string> LinesEn => _linesEn;
     private readonly string[] _linesEn;
 
-    public DialogueEntry(int id, DialogueType type, string groupId, SpeakerColor color, string nickname, string[] linesKo, string[] linesEn)
+    // 줄마다 화자가 바뀔 수 있음 (비우면 위 줄 화자 그대로)
+    private readonly SpeakerColor[] _lineColors;
+    private readonly string[] _lineNicknames;
+
+    public DialogueEntry(int id, DialogueType type, string groupId, SpeakerColor[] lineColors, string[] lineNicknames, string[] linesKo, string[] linesEn)
     {
         _id = id;
         _type = type;
         _groupId = groupId;
-        _color = color;
-        _nickname = nickname ?? string.Empty;
+        _lineColors = lineColors;
+        _lineNicknames = lineNicknames;
+        _color = lineColors[0];
+        _nickname = lineNicknames[0] ?? string.Empty;
         _linesKo = linesKo;
         _linesEn = linesEn;
+    }
+
+    public SpeakerColor GetLineColor(int index)
+    {
+        return _lineColors[index];
+    }
+
+    public string GetLineNickname(int index)
+    {
+        return _lineNicknames[index] ?? string.Empty;
     }
 
     /// <summary>

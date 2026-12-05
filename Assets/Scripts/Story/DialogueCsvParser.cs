@@ -4,6 +4,7 @@ using System.Collections.Generic;
 /// <summary>
 /// DialogueData.csv 파서
 /// id가 빈 행은 위 묶음의 다음 대사 줄
+/// 다음 줄에 color를 적으면 그 줄부터 화자가 바뀜 (비우면 위 줄 화자 그대로)
 /// </summary>
 public static class DialogueCsvParser
 {
@@ -21,14 +22,22 @@ public static class DialogueCsvParser
         public int Id;
         public DialogueType Type;
         public string GroupId;
-        public SpeakerColor Color;
-        public string Nickname;
+        public readonly List<SpeakerColor> Colors = new();
+        public readonly List<string> Nicknames = new();
         public readonly List<string> LinesKo = new();
         public readonly List<string> LinesEn = new();
 
+        public void AddLine(SpeakerColor color, string nickname, string ko, string en)
+        {
+            Colors.Add(color);
+            Nicknames.Add(nickname);
+            LinesKo.Add(ko);
+            LinesEn.Add(en);
+        }
+
         public DialogueEntry Build()
         {
-            return new DialogueEntry(Id, Type, GroupId, Color, Nickname, LinesKo.ToArray(), LinesEn.ToArray());
+            return new DialogueEntry(Id, Type, GroupId, Colors.ToArray(), Nicknames.ToArray(), LinesKo.ToArray(), LinesEn.ToArray());
         }
     }
 
@@ -94,17 +103,33 @@ public static class DialogueCsvParser
                     continue;
                 }
 
-                // 다음 줄은 대사만 씀
+                // 다음 줄에 type/groupId는 안 씀
                 if (!string.IsNullOrEmpty(CsvReader.GetField(row, colType))
-                    || !string.IsNullOrEmpty(CsvReader.GetField(row, colGroup))
-                    || !string.IsNullOrEmpty(CsvReader.GetField(row, colColor))
-                    || !string.IsNullOrEmpty(CsvReader.GetField(row, colNickname)))
+                    || !string.IsNullOrEmpty(CsvReader.GetField(row, colGroup)))
                 {
-                    errors.Add(new ParseError(excelRow, current.Id, "id가 빈 이어지는 줄에 type/groupId/color/nickname 값이 있음 (무시됨)", isWarning: true));
+                    errors.Add(new ParseError(excelRow, current.Id, "id가 빈 이어지는 줄에 type/groupId 값이 있음 (무시됨)", isWarning: true));
                 }
 
-                current.LinesKo.Add(descKo);
-                current.LinesEn.Add(descEn);
+                // color가 비어 있으면 위 줄 화자 그대로
+                var lastIndex = current.Colors.Count - 1;
+                var lineColor = current.Colors[lastIndex];
+                var lineNickname = current.Nicknames[lastIndex];
+
+                var lineColorText = CsvReader.GetField(row, colColor);
+                if (!string.IsNullOrEmpty(lineColorText))
+                {
+                    if (CsvReader.TryParseEnum<SpeakerColor>(lineColorText, out var parsedColor))
+                    {
+                        lineColor = parsedColor;
+                        lineNickname = CsvReader.GetField(row, colNickname);
+                    }
+                    else
+                    {
+                        errors.Add(new ParseError(excelRow, current.Id, $"알 수 없는 color: '{lineColorText}' (위 줄 화자로 처리)", isWarning: true));
+                    }
+                }
+
+                current.AddLine(lineColor, lineNickname, descKo, descEn);
                 continue;
             }
 
@@ -163,11 +188,8 @@ public static class DialogueCsvParser
                 Id = id,
                 Type = type,
                 GroupId = groupId,
-                Color = color,
-                Nickname = nickname,
             };
-            current.LinesKo.Add(descKo);
-            current.LinesEn.Add(descEn);
+            current.AddLine(color, nickname, descKo, descEn);
             isSkipping = false;
         }
 

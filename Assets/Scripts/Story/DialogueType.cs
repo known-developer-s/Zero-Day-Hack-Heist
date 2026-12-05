@@ -12,6 +12,8 @@ public enum DialogueType
     OBSERVER_SEQ,
     OBSERVER_POOL,
     TUTORIAL_SEQ,
+    BOOT_SEQ,
+    MAIN_INTRO_SEQ,
 }
 
 public static class DialogueTypeExtensions
@@ -24,6 +26,8 @@ public static class DialogueTypeExtensions
             DialogueType.CLEAR_SEQ => true,
             DialogueType.OBSERVER_SEQ => true,
             DialogueType.TUTORIAL_SEQ => true,
+            DialogueType.BOOT_SEQ => true,
+            DialogueType.MAIN_INTRO_SEQ => true,
             _ => false,
         };
     }

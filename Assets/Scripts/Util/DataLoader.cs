@@ -18,6 +18,7 @@ public static class DataLoader
     private static Dictionary<int, BattleData> _battleData;
     private static Dictionary<string, UITextData> _uiTextData;
     private static Dictionary<string, StageData> _stageData;
+    private static Dictionary<string, SectorData> _sectorData;
 
 
 #if UNITY_EDITOR
@@ -46,6 +47,7 @@ public static class DataLoader
         _battleData = LoadBattleData("Data/BattleData");
         _uiTextData = LoadData<UITextData>("Data/UITextData");
         _stageData = LoadData<StageData>("Data/StageData");
+        _sectorData = LoadData<SectorData>("Data/SectorData");
     }
 
     private static Dictionary<string, T> LoadData<T>(string path) where T : new()
@@ -458,6 +460,20 @@ public static class DataLoader
         if (_uiTextData.TryGetValue(id, out var data)) return data;
         Debug.LogError($"UITextData not found: {id}");
         return null;
+    }
+
+    public static SectorData GetSectorData(int sector)
+    {
+        if (_sectorData == null) LoadAll();
+        if (_sectorData.TryGetValue(sector.ToString(), out var data)) return data;
+        Debug.LogError($"SectorData not found: {sector}");
+        return null;
+    }
+
+    public static IReadOnlyCollection<string> GetPatchIds()
+    {
+        if (_patchData == null) LoadAll();
+        return _patchData.Keys;
     }
 
     public static StageData GetStageData(int level)

@@ -101,7 +101,7 @@ MonoBehaviour:
     m_Bottom: 8
   m_ChildAlignment: 0
   m_Spacing: 4
-  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 1
   m_ChildControlHeight: 1
@@ -140,6 +140,7 @@ MonoBehaviour:
   _rect: {fileID: 4994374364116399865}
   _commandCard: {fileID: 6359681912230217259}
   _patchParent: {fileID: 2261425495565611442}
+  _patchSection: {fileID: 3672254963251415358}
 --- !u!114 &1599751453630104594
 MonoBehaviour:
   m_ObjectHideFlags: 0

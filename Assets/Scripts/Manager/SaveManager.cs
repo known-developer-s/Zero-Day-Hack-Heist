@@ -10,7 +10,10 @@ public class SaveManager : MonoBehaviour
     private SaveData _saveData;
 
     // 기본 해금 프로그램
-    private readonly string[] DEFAULT_UNLOCKED_PROGRAMS = { "proc_ghost", "proc_daemon", "proc_proxy" };
+    private readonly string[] DEFAULT_UNLOCKED_PROGRAMS = { "proc_ghost" };
+
+    // 기본 해금 모듈 (튜토리얼에서 둘 다 장착)
+    private readonly string[] DEFAULT_UNLOCKED_MODULES = { "cmd_ping", "cmd_scan" };
 
     private string SavePath => Path.Combine(Application.persistentDataPath, SAVE_FILE_NAME);
 
@@ -189,15 +192,12 @@ public class SaveManager : MonoBehaviour
         }
     }
 
-    // TODO: 모듈 해금 기획 나오면 기본 해금 목록으로 교체 (지금은 전부 해금)
     private void UnlockDefaultModules()
     {
-        if (_saveData.unlockedCommands.Count > 0)
-            return;
-
-        foreach (var id in DataLoader.GetCommandIds())
+        foreach (var moduleId in DEFAULT_UNLOCKED_MODULES)
         {
-            _saveData.unlockedCommands.Add(id);
+            if (!_saveData.unlockedCommands.Contains(moduleId))
+                _saveData.unlockedCommands.Add(moduleId);
         }
     }
 

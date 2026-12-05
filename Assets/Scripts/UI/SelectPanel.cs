@@ -34,6 +34,11 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
 
     public int Count => _cards.Count;
 
+    /// <summary>
+    /// 포커스가 바뀔 때 (키보드, 마우스, 패널 진입/이탈)
+    /// </summary>
+    public event Action FocusChanged;
+
     private Action<int> _onHover;
     private Action<int> _onClick;
 
@@ -63,6 +68,24 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
 
         _focusIndex = slotIndex;
         RefreshCardsState();
+        FocusChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// 포커스된 카드 (설명 창 위치용)
+    /// </summary>
+    public bool TryGetFocused(out TData data, out RectTransform card)
+    {
+        if (_focusIndex < 0 || _focusIndex >= _cards.Count)
+        {
+            data = default;
+            card = null;
+            return false;
+        }
+
+        data = _dataList[_focusIndex];
+        card = (RectTransform)_cards[_focusIndex].transform;
+        return true;
     }
 
     public virtual void Initialize(List<TData> availableDatas, Action<TData> onSelected, Action<TData> onCancled)
@@ -89,6 +112,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
 
         RefreshCardsState();
         OnFocusChanged();
+        FocusChanged?.Invoke();
     }
 
     /// <summary>
@@ -178,6 +202,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
 
         RefreshCardsState();
         OnFocusChanged();
+        FocusChanged?.Invoke();
     }
 
     /// <summary>
@@ -187,6 +212,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     {
         _focusIndex = -1;
         RefreshCardsState();
+        FocusChanged?.Invoke();
     }
 
     private void OnDestroy()

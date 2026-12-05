@@ -24,6 +24,14 @@ MonoBehaviour:
   _textMetaInfo: {r: 0.55, g: 0.8, b: 0.75, a: 1}
   _textInt: {r: 0.45, g: 0.95, b: 0.55, a: 1}
   _textPwr: {r: 1, g: 0.6, b: 0.35, a: 1}
-  _speakerSystem: {r: 0.75, g: 0.95, b: 0.8, a: 1}
-  _speakerRed: {r: 1, g: 0.35, b: 0.35, a: 1}
-  _speakerGreen: {r: 0.4, g: 0.9, b: 0.5, a: 1}
+  _speakerSystem: {r: 0.95, g: 0.97, b: 0.96, a: 1}
+  _speakerPlayer: {r: 0.58805025, g: 0.9579973, b: 1, a: 1}
+  _speakerRed: {r: 1, g: 0.5, b: 0.5, a: 1}
+  _speakerGreen: {r: 0.55, g: 1, b: 0.62, a: 1}
+  _moduleAttack: {r: 1, g: 0.45, b: 0.35, a: 1}
+  _moduleSupport: {r: 0.4, g: 0.8, b: 1, a: 1}
+  _storyBackground: {r: 0.035, g: 0.055, b: 0.045, a: 0.97}
+  _outlineSystem: {r: 0.6, g: 0.65, b: 0.62, a: 0.8}
+  _outlinePlayer: {r: 0.35, g: 0.85, b: 1, a: 0.8}
+  _outlineRed: {r: 1, g: 0.35, b: 0.35, a: 0.8}
+  _outlineGreen: {r: 0.4, g: 0.9, b: 0.5, a: 0.8}

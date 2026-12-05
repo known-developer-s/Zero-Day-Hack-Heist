@@ -9,6 +9,7 @@ public static class SoundPlayer
 {
     public const string ERROR = "sfx_error";
     public const string SELECT = "sfx_select";
+    public const string TYPE = "sfx_type";
 
     private const string SOUND_PATH = "Sound/";
 

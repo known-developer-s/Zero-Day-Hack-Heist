@@ -3,9 +3,15 @@
 /// </summary>
 public enum StoryTrigger
 {
-    BUILD_ENTER,    // 빌드 씬 진입 (튜토리얼 등)
+    MAIN_BEFORE,    // 메인 메뉴 띄우기 전 (실행당 한 번)
+    MAIN_AFTER,     // 메인 메뉴 띄운 후
+    BUILD_ENTER,    // 빌드 씬 진입
+    BUILD_TUTORIAL, // 빌드 씬 진입 스토리 끝난 뒤 튜토리얼 힌트
     RUN_START,      // 배포 직후
     SECTOR_ENTER,   // 섹터 첫 칸 진입
+    BATTLE,         // 전투 중
+    BATTLE_WIN,     // 전투 승리
+    BATTLE_LOSE,    // 전투 패배
     SECTOR_CLEAR,   // 섹터 보스 승리
     RUN_FAIL,       // 런 실패
     RUN_CLEAR,      // 마지막 섹터 클리어
@@ -38,6 +44,7 @@ public enum StoryViewType
 {
     DIALOGUE,   // 대사 창 (한 줄씩 넘김)
     LOG,        // 전체 화면 로그 (아래로 쌓임)
+    HINT,       // 튜토리얼 말풍선 (입력 안 막음)
 }
 
 /// <summary>

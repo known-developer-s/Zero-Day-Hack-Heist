@@ -23,6 +23,25 @@ public class RunState
     public PlayerProgramModel Player => _player;
     private readonly PlayerProgramModel _player;
 
+    /// <summary>
+    /// 장착한 모듈 (플레이어 프로그램에 설치한 것과 같은 객체)
+    /// </summary>
+    public IReadOnlyList<ModuleModel> Modules => _modules;
+    private readonly List<ModuleModel> _modules = new();
+
+    /// <summary>
+    /// 런 화폐 (CR)
+    /// </summary>
+    public int Chips => _chips;
+    private int _chips = GameConstants.RunStartChips;
+
+    // 결과 화면용 기록
+    public int Kills => _kills;
+    private int _kills;
+
+    public int EarnedChips => _earnedChips;
+    private int _earnedChips;
+
     private readonly SeededRandom _random;
 
     public RunState(ulong seed, int securityLevel, PlayerProgramModel player)
@@ -36,12 +55,14 @@ public class RunState
     public static RunState Create(ProgramData program, IReadOnlyList<CommandData> modules, ulong seed, int securityLevel)
     {
         var player = new PlayerProgramModel(program);
+        var run = new RunState(seed, securityLevel, player);
+
         for (int i = 0, iMax = modules.Count; i < iMax; i++)
         {
-            player.InstallCommand(modules[i].id);
+            run.AddModule(modules[i]);
         }
 
-        return new RunState(seed, securityLevel, player);
+        return run;
     }
 
     /// <summary>
@@ -51,4 +72,119 @@ public class RunState
     {
         return _random.NextULong();
     }
+
+    /// <summary>
+    /// 상점, 보상 목록 뽑기용 (전투 시드와 따로 씀)
+    /// </summary>
+    public SeededRandom CreateRandom()
+    {
+        return new SeededRandom(_random.NextULong());
+    }
+
+    #region Chips
+
+    /// <param name="isEarned">결과 화면 획득 기록에 넣을지 (판매는 안 넣음)</param>
+    public void AddChips(int amount, bool isEarned = true)
+    {
+        _chips += amount;
+
+        if (isEarned)
+            _earnedChips += amount;
+    }
+
+    public bool TrySpendChips(int amount)
+    {
+        if (_chips < amount)
+            return false;
+
+        _chips -= amount;
+        return true;
+    }
+
+    public void RecordKill()
+    {
+        _kills++;
+    }
+
+    #endregion
+
+    #region Build
+
+    /// <summary>
+    /// 기본 슬롯 + 패치로 늘어난 슬롯
+    /// </summary>
+    public int ModuleSlotCount
+    {
+        get
+        {
+            var count = GameConstants.DefaultModuleSlotCount;
+            for (int i = 0, iMax = _modules.Count; i < iMax; i++)
+            {
+                count += _modules[i].GetModuleSlotAdder();
+            }
+            return count;
+        }
+    }
+
+    public bool HasFreeSlot => _modules.Count < ModuleSlotCount;
+
+    /// <summary>
+    /// 런 중 최대 모듈 수에 닿았는지 (더 받으려면 언인스톨)
+    /// </summary>
+    public bool IsModuleFull => _modules.Count >= GameConstants.MaxModuleCount;
+
+    public bool HasModule(string commandId)
+    {
+        for (int i = 0, iMax = _modules.Count; i < iMax; i++)
+        {
+            if (_modules[i].Command.Data.id == commandId)
+                return true;
+        }
+        return false;
+    }
+
+    public void AddModule(CommandData data)
+    {
+        var module = new ModuleModel(data);
+        _modules.Add(module);
+        _player.InstallModule(module);
+    }
+
+    public void ReplaceModule(ModuleModel oldModule, CommandData data)
+    {
+        if (!_modules.Remove(oldModule))
+            return;
+
+        _player.UninstallModule(oldModule);
+        AddModule(data);
+    }
+
+    public void RemoveModule(ModuleModel module)
+    {
+        if (_modules.Remove(module))
+            _player.UninstallModule(module);
+    }
+
+    public void RemovePatch(ModuleModel module, PatchModel patch)
+    {
+        module.UninstallPatch(patch);
+    }
+
+    public static bool CanAddPatch(ModuleModel module)
+    {
+        return module.InstalledPatches.Count < GameConstants.DefaultMaxPatchesPerModule;
+    }
+
+    public void AddPatch(ModuleModel module, string patchId)
+    {
+        if (CanAddPatch(module))
+            module.InstallPatch(patchId);
+    }
+
+    public void Repair(int amount)
+    {
+        _player.TryHeal(amount, out _);
+    }
+
+    #endregion
 }

@@ -11,6 +11,9 @@ public class LobbyInputHandler : MonoBehaviour
     // 배포 키 (어느 패널에서든 동작, 패드는 Start)
     private InputAction _deployAction;
 
+    // 모듈 설명 키 (패드는 Select)
+    private InputAction _infoAction;
+
     private void Awake()
     {
         _input = new GameInputActions();
@@ -19,11 +22,16 @@ public class LobbyInputHandler : MonoBehaviour
         _deployAction.AddBinding("<Keyboard>/enter");
         _deployAction.AddBinding("<Keyboard>/numpadEnter");
         _deployAction.AddBinding("<Gamepad>/start");
+
+        _infoAction = new InputAction("Info", InputActionType.Button);
+        _infoAction.AddBinding("<Keyboard>/i");
+        _infoAction.AddBinding("<Gamepad>/select");
     }
 
     private void OnDestroy()
     {
         _deployAction.Dispose();
+        _infoAction.Dispose();
     }
 
     private void OnEnable()
@@ -37,6 +45,9 @@ public class LobbyInputHandler : MonoBehaviour
 
         _deployAction.performed += OnDeploy;
         _deployAction.Enable();
+
+        _infoAction.performed += OnInfo;
+        _infoAction.Enable();
     }
 
     private void OnDisable()
@@ -50,6 +61,9 @@ public class LobbyInputHandler : MonoBehaviour
 
         _deployAction.performed -= OnDeploy;
         _deployAction.Disable();
+
+        _infoAction.performed -= OnInfo;
+        _infoAction.Disable();
     }
 
     private void OnNavigate(InputAction.CallbackContext ctx)
@@ -78,6 +92,11 @@ public class LobbyInputHandler : MonoBehaviour
     private void OnDeploy(InputAction.CallbackContext ctx)
     {
         _lobbyView.OnDeployKey();
+    }
+
+    private void OnInfo(InputAction.CallbackContext ctx)
+    {
+        _lobbyView.OnInfoKey();
     }
 
     private void OnCancel(InputAction.CallbackContext ctx)

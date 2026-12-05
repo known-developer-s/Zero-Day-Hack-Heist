@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 빌드 씬 콘솔 로그
+/// 콘솔 로그 (빌드 씬, 런 씬)
 /// 새 줄은 타이핑하면서 아래에 추가, 오래된 줄은 위로 밀려서 사라짐
 /// </summary>
 public class BuildLogView : MonoBehaviour

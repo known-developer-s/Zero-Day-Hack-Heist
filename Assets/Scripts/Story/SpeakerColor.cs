@@ -4,6 +4,7 @@
 public enum SpeakerColor
 {
     SYSTEM,
+    PLAYER,
     RED_OBSERVER,
     GREEN_OBSERVER,
 }

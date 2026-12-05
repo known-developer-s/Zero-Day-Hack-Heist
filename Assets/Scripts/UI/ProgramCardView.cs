@@ -8,11 +8,13 @@ using UnityEngine.UI;
 public class ProgramCardView : MonoBehaviour, IBindable<ProgramData>
 {
     private const string _INT = "integrity";
+    private const string _PWR = "payload";
 
     [SerializeField] private TMP_Text _name;
     [SerializeField] private TMP_Text _status;
     [SerializeField] private TMP_Text _hash;
     [SerializeField] private TMP_Text _int;
+    [SerializeField] private TMP_Text _pwr;
     [SerializeField] private Image _border;
     [SerializeField] private Image _background;
     [SerializeField] private SelectPunch _punch;
@@ -27,7 +29,8 @@ public class ProgramCardView : MonoBehaviour, IBindable<ProgramData>
         _name.text = $"./{data.GetName()}";
         // 실행 전 파일이라 PID 대신 해시 (배포 후에는 런 시드로 PID 표시)
         _hash.text = $"├─ SHA: {data.id.ToShortHash()}";
-        _int.text = $"└─ {DataLoader.GetUIText(_INT).GetName()}: {data.GetInt()}";
+        _int.text = $"├─ {UIText.Get(_INT)}: {data.GetInt()}";
+        _pwr.text = $"└─ {UIText.Get(_PWR)}: {data.GetPayloadBonus()}";
 
         // TODO
         _locked = false;
