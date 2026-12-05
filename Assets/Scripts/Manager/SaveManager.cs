@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using NaughtyAttributes;
 using UnityEngine;
 
 public class SaveManager : MonoBehaviour
@@ -79,8 +80,8 @@ public class SaveManager : MonoBehaviour
 
 #if UNITY_EDITOR
 
-    // 테스트용 (인스펙터에서 SaveManager 우클릭)
-    [ContextMenu("Debug/스토리 진행 초기화")]
+    // 테스트용 인스펙터 버튼
+    [Button("스토리 진행 초기화")]
     private void ResetStoryProgress()
     {
         if (_saveData == null)
@@ -91,7 +92,7 @@ public class SaveManager : MonoBehaviour
         Debug.Log("[SaveManager] 스토리 진행 초기화");
     }
 
-    [ContextMenu("Debug/세이브 삭제")]
+    [Button("세이브 삭제")]
     private void DeleteSaveForDebug()
     {
         DeleteSave();

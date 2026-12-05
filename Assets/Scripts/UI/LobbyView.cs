@@ -99,6 +99,21 @@ public class LobbyView : MonoBehaviour
         _buildCard.Bind(_selectedProgram, _selectedModules, _maxModuleCount);
     }
 
+    /// <summary>
+    /// 빌드 씬 진입 스토리 (최초 튜토리얼 등)
+    /// </summary>
+    public void PlayEnterStory()
+    {
+        var story = GameManager.Instance.Story;
+        var context = _saveManager.GetStoryContext();
+        var result = story.Events.Evaluate(StoryTrigger.BUILD_ENTER, context, story.Random);
+
+        if (!result.IsAppear || !story.Dialogues.HasGroup(result.GroupId))
+            return;
+
+        GameManager.Instance.StoryPlayer.Play(result.GroupId, result.View, onFinished: null);
+    }
+
     private void OnDeploy()
     {
         // 시작 스토리 보고 런 시작

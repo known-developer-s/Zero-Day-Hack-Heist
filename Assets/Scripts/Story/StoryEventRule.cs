@@ -3,6 +3,7 @@
 /// </summary>
 public enum StoryTrigger
 {
+    BUILD_ENTER,    // 빌드 씬 진입 (튜토리얼 등)
     RUN_START,      // 배포 직후
     SECTOR_ENTER,   // 섹터 첫 칸 진입
     SECTOR_CLEAR,   // 섹터 보스 승리
