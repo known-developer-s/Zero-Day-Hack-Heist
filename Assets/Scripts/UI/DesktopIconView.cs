@@ -1,0 +1,42 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+/// <summary>
+/// 바탕화면/상단 바 아이콘
+/// 호버: 포커스, 클릭: 실행
+/// </summary>
+public class DesktopIconView : MonoBehaviour, IPointerEnterHandler, IPointerClickHandler
+{
+    [Tooltip("없어도 됨")]
+    [SerializeField] private TMP_Text _label;
+    [SerializeField] private GameObject _selection;
+
+    public event Action OnHover;
+    public event Action OnOpen;
+
+    public void SetLabel(string text)
+    {
+        if (_label != null)
+            _label.text = text;
+    }
+
+    public void SetSelected(bool isSelected)
+    {
+        _selection.SetActive(isSelected);
+    }
+
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        OnHover?.Invoke();
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left)
+            return;
+
+        OnOpen?.Invoke();
+    }
+}

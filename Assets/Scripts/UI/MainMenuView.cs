@@ -2,92 +2,165 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 메인 메뉴 화면
-/// 새 게임: 보안 등급 팝업 후 빌드 씬, 종료: 게임 종료
+/// 메인 메뉴 (가상 OS 바탕화면)
+/// zeroday: 보안 등급 팝업 후 빌드 씬, settings: 설정 팝업, 전원: 종료 확인
+/// 키보드 위아래로 전원 / zeroday / settings 이동
 /// </summary>
 public class MainMenuView : MonoBehaviour
 {
     private const string _GAME_TITLE = "game_title";
-    private const string _NEW_GAME = "menu_new_game";
-    private const string _QUIT = "menu_quit";
+    private const string GAME_ICON_LABEL = "zeroday";
+    private const string SETTINGS_ICON_LABEL = "settings";
 
-    [Header("Text")]
+    [Header("Desktop")]
     [SerializeField] private TMP_Text _title;
-
-    [Header("Menu")]
-    [SerializeField] private MenuItemView _newGameItem;
-    [SerializeField] private MenuItemView _quitItem;
+    [SerializeField] private TopBarView _topBar;
+    [SerializeField] private DesktopIconView _gameIcon;
+    [SerializeField] private DesktopIconView _settingsIcon;
 
     [Header("Popup")]
     [SerializeField] private NewRunPopup _newRunPopup;
+    [SerializeField] private SettingsPopup _settingsPopup;
+    [SerializeField] private QuitPopup _quitPopup;
 
-    private MenuItemView[] _items;
-    private int _focusIndex;
+    // 위에서부터 순서대로
+    private enum FOCUS
+    {
+        POWER,
+        GAME,
+        SETTINGS,
+    }
+
+    private FOCUS _focus = FOCUS.GAME;
+
+    private bool IsAnyPopupOpen => _newRunPopup.IsOpen || _settingsPopup.IsOpen || _quitPopup.IsOpen;
 
     public void Initialize()
     {
-        _items = new[] { _newGameItem, _quitItem };
-
         _title.text = UIText.Get(_GAME_TITLE);
-        _newGameItem.SetText(UIText.Get(_NEW_GAME));
-        _quitItem.SetText(UIText.Get(_QUIT));
 
-        _newGameItem.Initialize(onHover: () => SetFocus(0), onClick: OpenNewRun);
-        _quitItem.Initialize(onHover: () => SetFocus(1), onClick: Quit);
+        _gameIcon.SetLabel(GAME_ICON_LABEL);
+        _gameIcon.OnHover += () => SetFocus(FOCUS.GAME);
+        _gameIcon.OnOpen += OpenNewRun;
 
-        SetFocus(0);
+        _settingsIcon.SetLabel(SETTINGS_ICON_LABEL);
+        _settingsIcon.OnHover += () => SetFocus(FOCUS.SETTINGS);
+        _settingsIcon.OnOpen += OpenSettings;
+
+        _topBar.Power.OnHover += () => SetFocus(FOCUS.POWER);
+        _topBar.Power.OnOpen += OpenQuit;
+
+        SetFocus(FOCUS.GAME);
     }
 
     public void OnNavigate(int direction)
     {
+        if (_quitPopup.IsOpen)
+        {
+            _quitPopup.OnNavigate(direction);
+            return;
+        }
+
         if (_newRunPopup.IsOpen)
         {
             _newRunPopup.OnNavigate(direction);
             return;
         }
 
-        SetFocus(Mathf.Clamp(_focusIndex + direction, 0, _items.Length - 1));
+        if (_settingsPopup.IsOpen)
+            return;
+
+        var index = Mathf.Clamp((int)_focus + direction, (int)FOCUS.POWER, (int)FOCUS.SETTINGS);
+        SetFocus((FOCUS)index);
     }
 
     public void OnSwitch(int direction)
     {
-        if (_newRunPopup.IsOpen)
+        if (_quitPopup.IsOpen)
+            _quitPopup.OnNavigate(direction);
+        else if (_newRunPopup.IsOpen)
             _newRunPopup.ChangeLevel(direction);
     }
 
     public void OnConfirm()
     {
+        if (_quitPopup.IsOpen)
+        {
+            _quitPopup.OnConfirm();
+            return;
+        }
+
         if (_newRunPopup.IsOpen)
         {
             _newRunPopup.OnConfirm();
             return;
         }
 
-        if (_focusIndex == 0)
-            OpenNewRun();
-        else
-            Quit();
+        if (_settingsPopup.IsOpen)
+        {
+            _settingsPopup.OnConfirm();
+            return;
+        }
+
+        switch (_focus)
+        {
+            case FOCUS.POWER:
+                OpenQuit();
+                break;
+            case FOCUS.GAME:
+                OpenNewRun();
+                break;
+            case FOCUS.SETTINGS:
+                OpenSettings();
+                break;
+        }
     }
 
     public void OnCancel()
     {
-        if (_newRunPopup.IsOpen)
+        if (_quitPopup.IsOpen)
+            _quitPopup.Close();
+        else if (_newRunPopup.IsOpen)
             _newRunPopup.Back();
+        else if (_settingsPopup.IsOpen)
+            _settingsPopup.Close();
+        else
+            OpenQuit();
     }
 
-    private void SetFocus(int index)
+    private void SetFocus(FOCUS focus)
     {
-        _focusIndex = index;
-        for (int i = 0, iMax = _items.Length; i < iMax; i++)
-            _items[i].SetFocus(i == index);
+        _focus = focus;
+        _topBar.Power.SetSelected(focus == FOCUS.POWER);
+        _gameIcon.SetSelected(focus == FOCUS.GAME);
+        _settingsIcon.SetSelected(focus == FOCUS.SETTINGS);
     }
 
     private void OpenNewRun()
     {
+        if (IsAnyPopupOpen)
+            return;
+
         var gameManager = GameManager.Instance;
         var maxUnlocked = gameManager.SaveManager.GetMaxUnlockedSecurity();
 
         _newRunPopup.Open(gameManager.SelectedSecurityLevel, maxUnlocked, onStart: StartRun, onBack: null);
+    }
+
+    private void OpenSettings()
+    {
+        if (IsAnyPopupOpen)
+            return;
+
+        _settingsPopup.Open();
+    }
+
+    private void OpenQuit()
+    {
+        if (IsAnyPopupOpen)
+            return;
+
+        _quitPopup.Open(onYes: Quit);
     }
 
     private void StartRun(int securityLevel)

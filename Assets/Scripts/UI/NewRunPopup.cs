@@ -3,18 +3,20 @@ using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// 새 게임 팝업 (보안 등급 선택)
+/// 새 게임 팝업 (보안 등급 선택, 터미널 창)
 /// 좌우로 등급 변경, 잠긴 등급은 볼 수만 있고 시작 불가
 /// </summary>
 public class NewRunPopup : MonoBehaviour
 {
+    private const string WINDOW_TITLE = "root@null: ~/zeroday";
+    private const string PROMPT = "$ ./zeroday --new-run";
     private const string _NEW_RUN = "new_run";
     private const string _SECURITY = "security";
     private const string _SECURITY_LOCKED = "security_locked";
     private const string _START = "start";
     private const string _BACK = "back";
 
-    [SerializeField] private GameObject _root;
+    [SerializeField] private TerminalPopup _popup;
 
     [Header("Text")]
     [SerializeField] private TMP_Text _title;
@@ -30,7 +32,7 @@ public class NewRunPopup : MonoBehaviour
     [SerializeField] private MenuItemView _startItem;
     [SerializeField] private MenuItemView _backItem;
 
-    public bool IsOpen => _root.activeSelf;
+    public bool IsOpen => _popup.IsOpen;
 
     private int _level;
     private int _maxUnlocked;
@@ -43,8 +45,7 @@ public class NewRunPopup : MonoBehaviour
 
     private void Awake()
     {
-        _root.SetActive(false);
-
+        _popup.OnCloseRequested += Back;
         PointerInput.GetOrAdd(_prevArrow).OnClick += () => ChangeLevel(-1);
         PointerInput.GetOrAdd(_nextArrow).OnClick += () => ChangeLevel(1);
 
@@ -63,14 +64,14 @@ public class NewRunPopup : MonoBehaviour
         _startItem.SetText(UIText.Get(_START));
         _backItem.SetText(UIText.Get(_BACK));
 
-        _root.SetActive(true);
+        _popup.Open(WINDOW_TITLE, PROMPT);
         SetFocus(0);
         RefreshLevel();
     }
 
     public void Close()
     {
-        _root.SetActive(false);
+        _popup.Close();
         _onStart = null;
         _onBack = null;
     }
