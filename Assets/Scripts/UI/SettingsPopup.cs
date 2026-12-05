@@ -3,7 +3,10 @@ using UnityEngine;
 
 /// <summary>
 /// 설정 팝업 (터미널 창)
-/// TODO: 사운드 등 설정 항목
+/// TODO: 사운드
+/// TODO: 언어 설정
+/// TODO: 세이브 데이터 초기화
+/// TODO: 터미널 색상 변경
 /// </summary>
 public class SettingsPopup : MonoBehaviour
 {
