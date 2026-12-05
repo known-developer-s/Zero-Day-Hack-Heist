@@ -33,6 +33,7 @@ public class LobbyView : MonoBehaviour
     private const string _LOG_BUILD_READY = "log_build_ready";
     private const string _LOG_BUILD_START = "log_build_start";
     private const string _LOG_DEPLOY_NO_MODULE = "log_deploy_no_module";
+    private const string _LOG_DEPLOY_NO_ATK_MODULE = "log_deploy_no_atk_module";
     private const string _LOG_DEPLOY_NO_PROGRAM = "log_deploy_no_program";
     private const string _LOG_MODULE_LOAD = "log_module_load";
     private const string _LOG_MODULE_UNLOAD = "log_module_unload";
@@ -63,6 +64,10 @@ public class LobbyView : MonoBehaviour
     /// 장착 가능한 모듈 수
     /// </summary>
     private int _maxModuleCount;
+    /// <summary>
+    /// 장착한 공격형 모듈 수
+    /// </summary>
+    private int _equipedAtkModule;
 
     /// <summary>
     /// 0: 프로그램 1: 모듈 2: 빌드
@@ -120,7 +125,7 @@ public class LobbyView : MonoBehaviour
 
         _buildCard.Initialize(TryDeploy, onHover: () => ChangePanel(PANEL_INDEX.BUILD));
 
-        // 상단 바 전원: 설정, 시스템 종료, 닫기
+        // 상단 바 전원: 설정, 프로그램 종료, 닫기
         _topBar.Power.OnOpen += OpenPowerMenu;
         _topBar.Power.OnHover += () => _topBar.Power.SetSelected(true);
         _topBar.Power.OnExit += () => _topBar.Power.SetSelected(false);
@@ -143,7 +148,7 @@ public class LobbyView : MonoBehaviour
     // 프로그램이나 모듈 선택이 바뀔 때마다 빌드 카드 갱신
     private void RefreshBuildCard()
     {
-        _buildCard.Bind(_selectedProgram, _selectedModules, _maxModuleCount);
+        _buildCard.Bind(_selectedProgram, _selectedModules, _maxModuleCount, _equipedAtkModule);
         _tutorial.Refresh(_selectedProgram != null, _buildCard.IsDeployable);
 
         // 빌드 패널 [i]는 선택한 프로그램을 따라감
@@ -285,6 +290,10 @@ public class LobbyView : MonoBehaviour
     private void OnModuleSelected(CommandData commandData)
     {
         _selectedModules.Add(commandData);
+        if (commandData.type == CommandType.Attack)
+        {
+            _equipedAtkModule++;
+        }
         RefreshBuildCard();
 
         _buildLog.AddLine(UIText.Format(_LOG_MODULE_LOAD, commandData.id, _selectedModules.Count, _maxModuleCount));
@@ -296,6 +305,11 @@ public class LobbyView : MonoBehaviour
         if (_selectedModules.Contains(commandData))
         {
             _selectedModules.Remove(commandData);
+        }
+
+        if (commandData.type == CommandType.Attack)
+        {
+            _equipedAtkModule--;
         }
 
         RefreshBuildCard();
@@ -330,8 +344,13 @@ public class LobbyView : MonoBehaviour
             _buildCard.DenyDeploy();
 
             var log = _selectedProgram == null
-                ? UIText.Get(_LOG_DEPLOY_NO_PROGRAM)
-                : UIText.Format(_LOG_DEPLOY_NO_MODULE, _selectedModules.Count, _maxModuleCount);
+                ? UIText.Get(_LOG_DEPLOY_NO_PROGRAM) : null;
+            if(log == null)
+            {
+                log = _selectedModules.Count < _maxModuleCount ?
+                    UIText.Format(_LOG_DEPLOY_NO_MODULE, _selectedModules.Count, _maxModuleCount) :
+                    UIText.Format(_LOG_DEPLOY_NO_ATK_MODULE);
+            }
 
             _buildLog.AddLine(log);
             return;
@@ -635,10 +654,6 @@ public class LobbyView : MonoBehaviour
 
     private void Quit()
     {
-#if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-#else
-        Application.Quit();
-#endif
+        SceneLoader.Load(SceneLoader.MAIN_MENU);
     }
 }

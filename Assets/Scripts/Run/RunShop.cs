@@ -28,19 +28,6 @@ public class RunShop
     }
 
     /// <summary>
-    /// 새로고침할 게 있는지 (산 칸이 있어야 의미 있음)
-    /// </summary>
-    public bool HasSold()
-    {
-        for (int i = 0, iMax = _offers.Count; i < iMax; i++)
-        {
-            if (_offers[i].IsSold)
-                return true;
-        }
-        return false;
-    }
-
-    /// <summary>
     /// 아직 없는 모듈 중에서 후보 (겹치지 않게)
     /// </summary>
     public List<RunOffer> CreateModulePack()
@@ -100,7 +87,6 @@ public class RunShop
         return rewards;
     }
 
-    // 후보 목록에서 겹치지 않게 뽑기
     private List<RunOffer> CreatePack(RunOfferType type, List<string> ids)
     {
         var random = _run.CreateRandom();
@@ -109,6 +95,7 @@ public class RunShop
 
         for (int i = 0; i < count; i++)
         {
+            // 후보 목록에서 겹치지 않게 뽑기
             var index = random.Range(0, ids.Count);
             pack.Add(new RunOffer(type, ids[index], 0));
             ids.RemoveAt(index);

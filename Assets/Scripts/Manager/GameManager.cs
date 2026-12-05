@@ -59,46 +59,4 @@ public class GameManager : Singleton<GameManager>
     {
         _currentRun = null;
     }
-
-
-#if UNITY_EDITOR
-
-    /// <summary>
-    /// 테스트용 전투 시작
-    /// </summary>
-    public void StartTestBattle()
-    {
-        var playerAgents = new List<ProgramModel>();
-        var enemyAgents = new List<ProgramModel>();
-
-        var playerData = DataLoader.GetProgramData("proc_ghost");
-        if (playerData != null)
-        {
-            var player = new PlayerProgramModel(playerData);
-            playerAgents.Add(player);
-        }
-
-        var enemyData = DataLoader.GetEnemyData("enemy_firewall");
-        if (enemyData != null)
-        {
-            enemyAgents.Add(new EnemyProgramModel(enemyData, 1));
-        }
-
-        if (playerAgents.Count > 0 && enemyAgents.Count > 0)
-        {
-            // 테스트: 섹터 1 = 레이어 3개
-            int testSector = 1;
-            int maxLayer = GameConstants.GetMaxLayerBySector(testSector);
-
-            //if (_battleView != null)
-            //    _battleView.SetupLayerButtons(maxLayer);
-
-            //_battleManager.StartBattle(playerAgents, enemyAgents);
-        }
-        else
-        {
-            Debug.LogWarning("[Game] Test data not found!");
-        }
-    }
-#endif
 }

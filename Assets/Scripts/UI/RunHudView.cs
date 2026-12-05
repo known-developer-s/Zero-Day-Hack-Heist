@@ -155,7 +155,7 @@ public class RunHudView : MonoBehaviour
         _settingsPopup.Open(showGameOptions: false);
     }
 
-    // 상단 바 전원: 설정, 시스템 종료, 닫기
+    // 상단 바 전원: 설정, 프로그램 종료, 닫기
     private void OpenPowerMenu()
     {
         if (TerminalPopup.IsAnyOpen)
@@ -178,9 +178,7 @@ public class RunHudView : MonoBehaviour
     private void Quit()
     {
 #if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-#else
-        Application.Quit();
+        SceneLoader.Load(SceneLoader.MAIN_MENU);
 #endif
     }
 }

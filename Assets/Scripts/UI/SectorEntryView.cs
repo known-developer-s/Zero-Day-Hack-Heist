@@ -138,7 +138,7 @@ public class SectorEntryView : MonoBehaviour
     /// 구매, 새로고침 후 다시 그림 (왼쪽 프로그램 상태도 같이)
     /// </summary>
     /// <param name="canApply">돈 말고 다른 이유로 못 사는지 (무결성 가득 찬 수리 등)</param>
-    /// <param name="canReroll">산 칸이 있고 돈이 되는지</param>
+    /// <param name="canReroll">돈이 되는지</param>
     public void RefreshShop(IReadOnlyList<RunOffer> offers, RunState run, Func<RunOffer, bool> canApply, bool canReroll)
     {
         _programPanel.Refresh(run);

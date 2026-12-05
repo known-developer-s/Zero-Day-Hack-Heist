@@ -76,13 +76,16 @@ public class BuildCardView : MonoBehaviour
         RefreshDeploy();
     }
 
-    public void Bind(ProgramData program, IReadOnlyList<CommandData> modules, int maxModuleCount)
+    public void Bind(ProgramData program, IReadOnlyList<CommandData> modules, int maxModuleCount, int equipedAtkModule)
     {
         BindProgram(program);
         BindModules(modules, maxModuleCount);
 
-        // 프로그램을 고르고 모듈 슬롯을 다 채워야 배포 가능
-        _isDeployable = program != null && modules.Count >= maxModuleCount;
+        // 프로그램을 고르고
+        // 모듈 슬롯을 다 채우고
+        // 최소 1개 이상의 공격형 모듈을 장착해야
+        _isDeployable = program != null && modules.Count >= maxModuleCount && equipedAtkModule>0;
+        // 배포 가능.
         RefreshDeploy();
         RefreshFocus();
 

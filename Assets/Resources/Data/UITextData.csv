@@ -71,6 +71,7 @@ log_module_unload,$ unload {0}.so ... 모듈 해제 [{1}/{2}],$ unload {0}.so [{
 log_build_ready,> 빌드 준비 완료. <color=#4DFF73>[Enter]</color>로 배포,> build ready. press <color=#4DFF73>[Enter]</color>,,
 log_deploy_no_program,<color=#FF5A5A>! 배포 실패: 프로그램을 선택하세요</color>,<color=#FF5A5A>! deploy failed: no program loaded</color>,,
 log_deploy_no_module,<color=#FF5A5A>! 배포 실패: 모듈 {0}/{1}</color>,<color=#FF5A5A>! deploy failed: modules {0}/{1}</color>,,
+log_deploy_no_atk_module,<color=#FF5A5A>! 배포 실패: 설치된 공격형 모듈이 없습니다</color>,<color=#FF5A5A>! deploy failed: modules {0}/{1}</color>,,
 log_node_enter,$ cd /aegis/sector_{0:00}/node_{1} ... 노드 진입,$ cd /aegis/sector_{0:00}/node_{1},,
 log_battle_start,$ ./exploit --targets {0} ... 해킹 시작,$ ./exploit --targets {0},,
 log_battle_win,> 타겟 무력화. <color=#4DFF73>성공</color>,> target down. <color=#4DFF73>OK</color>,,

@@ -428,20 +428,12 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
 
     private void RefreshShop()
     {
-        var canReroll = _shop.HasSold() && _run.Chips >= GameConstants.ShopRerollPrice;
-        _sectorEntryView.RefreshShop(_shop.Offers, _run, CanApply, canReroll);
+        var hasEnoughCredit = _run.Chips >= GameConstants.ShopRerollPrice;
+        _sectorEntryView.RefreshShop(_shop.Offers, _run, CanApply, hasEnoughCredit);
     }
-
-    // 산 칸을 다시 살 수 있게
+ 
     private void Reroll()
     {
-        if (!_shop.HasSold())
-        {
-            _sectorEntryView.DenyReroll();
-            _view.AddLog(UIText.Get(_LOG_REROLL_NONE));
-            return;
-        }
-
         if (!_run.TrySpendChips(GameConstants.ShopRerollPrice))
         {
             _sectorEntryView.DenyReroll();
