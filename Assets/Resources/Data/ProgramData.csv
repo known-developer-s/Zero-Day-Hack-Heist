@@ -1,4 +1,4 @@
 ﻿id,nameKo,nameEn,defaultMaxIntegrity,payloadBonus
-proc_ghost,고스트,GHOST,50,5
-proc_daemon,데몬,DAEMON,35,8
-proc_proxy,프록시,PROXY,65,3
+proc_ghost,고스트,GHOST,50,10
+proc_daemon,데몬,DAEMON,35,13
+proc_proxy,프록시,PROXY,65,8

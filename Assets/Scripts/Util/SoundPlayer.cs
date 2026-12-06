@@ -10,6 +10,14 @@ public static class SoundPlayer
     public const string ERROR = "sfx_error";
     public const string SELECT = "sfx_select";
     public const string TYPE = "sfx_type";
+    public const string CLEAR = "sfx_clear";
+    public const string DEFEAT = "sfx_defeat";
+    public const string SHUTDOWN = "sfx_shutdown";
+    public const string INSTALL = "sfx_install";
+    public const string HEAL = "sfx_heal";
+    public const string INSTALL_TICK = "sfx_install_tick";
+    public const string BOOT = "sfx_boot";
+    public const string CANCEL = "sfx_cancel";
 
     private const string SOUND_PATH = "Sound/";
 

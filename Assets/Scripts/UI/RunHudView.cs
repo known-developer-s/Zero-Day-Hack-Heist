@@ -177,6 +177,7 @@ public class RunHudView : MonoBehaviour
 
     private void Quit()
     {
+        SoundPlayer.Play(SoundPlayer.SHUTDOWN);
 #if UNITY_EDITOR
         SceneLoader.Load(SceneLoader.MAIN_MENU);
 #endif

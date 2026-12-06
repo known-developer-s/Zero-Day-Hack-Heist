@@ -55,4 +55,19 @@ public static class Util
 
         return list[random.Range(0, listCount)];
     }
+
+    /// <summary>
+    /// 읽기 전용 리스트에서 위치 찾기 (없으면 -1)
+    /// </summary>
+    public static int IndexOf<T>(this IReadOnlyList<T> list, T item)
+    {
+        var comparer = EqualityComparer<T>.Default;
+        for (int i = 0, iMax = list.Count; i < iMax; i++)
+        {
+            if (comparer.Equals(list[i], item))
+                return i;
+        }
+
+        return -1;
+    }
 }

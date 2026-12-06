@@ -61,7 +61,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.06, g: 0.09, b: 0.07, a: 1}
+  m_Color: {r: 0, g: 0, b: 0, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -93,6 +93,7 @@ MonoBehaviour:
   _desc: {fileID: 5215329132607203501}
   _rectTransform: {fileID: 7890411233147439157}
   _layoutElement: {fileID: 1241139699344446528}
+  _background: {fileID: 4608397270413434421}
   _test: "\uAE38\uAC8C \uD55C\uB2E4\uBA74 \uC5B4\uB5BB\uAC8C \uB420\uAE4C\uC694?
     \uC624\uB298\uC740 \uC624\uC0BC\uC81C\uC721\uB36E\uBC25\uC744 \uBA39\uC5C8\uB294\uB370
     \uC815\uB9D0 \uC800\uB294 \uC81C\uC721\uC744 \uC548 \uC88B\uC544\uD558\uB098
@@ -194,8 +195,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4291621567
-  m_fontColor: {r: 0.75, g: 0.95, b: 0.8, a: 1}
+    rgba: 4282056680
+  m_fontColor: {r: 0.91, g: 1, b: 0.227, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -212,8 +213,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 14
-  m_fontSizeBase: 14
+  m_fontSize: 20
+  m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -248,7 +249,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 4, y: 4, z: 4, w: 4}
+  m_margin: {x: 10, y: 8, z: 10, w: 8}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0

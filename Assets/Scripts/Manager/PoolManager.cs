@@ -30,30 +30,32 @@ public class PoolManager : Singleton<PoolManager>
         _effectItemPool = new ObjectPool<EffectItemView>(
             createFunc: CreateEffectItem,
             actionOnGet: OnGetEffectItem,
-            actionOnRelease: OnReleaseEffectItem,
+            actionOnRelease: ReturnToPool,
             defaultCapacity: 10
         );
     }
 
     private EffectItemView CreateEffectItem()
     {
-        var item = Instantiate(_effectItemPrefab);
+        var item = Instantiate(_effectItemPrefab, transform);
         return item;
     }
 
     private void OnGetEffectItem(EffectItemView item)
     {
-        item.gameObject.SetActive(true);
-    }
+        // 씬 바뀔 때 카드째 파괴된 건 건너뜀
+        if (item == null)
+            return;
 
-    private void OnReleaseEffectItem(EffectItemView item)
-    {
-        item.gameObject.SetActive(false);
+        item.gameObject.SetActive(true);
     }
 
     public EffectItemView GetEffectItem()
     {
-        return _effectItemPool.Get();
+        var item = _effectItemPool.Get();
+        while (item == null)
+            item = _effectItemPool.Get();
+        return item;
     }
 
     public void ReleaseEffectItem(EffectItemView item)

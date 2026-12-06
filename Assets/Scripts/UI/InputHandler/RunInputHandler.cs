@@ -17,6 +17,9 @@ public class RunInputHandler : MonoBehaviour
     // 모듈 설명 키 (패드는 Select)
     private InputAction _infoAction;
 
+    // 전투 모듈 패널 열기/닫기 (패드는 LB)
+    private InputAction _panelAction;
+
     private void Awake()
     {
         _input = new GameInputActions();
@@ -24,11 +27,16 @@ public class RunInputHandler : MonoBehaviour
         _infoAction = new InputAction("Info", InputActionType.Button);
         _infoAction.AddBinding("<Keyboard>/i");
         _infoAction.AddBinding("<Gamepad>/select");
+
+        _panelAction = new InputAction("Panel", InputActionType.Button);
+        _panelAction.AddBinding("<Keyboard>/tab");
+        _panelAction.AddBinding("<Gamepad>/leftShoulder");
     }
 
     private void OnDestroy()
     {
         _infoAction.Dispose();
+        _panelAction.Dispose();
     }
 
     private void OnEnable()
@@ -42,6 +50,9 @@ public class RunInputHandler : MonoBehaviour
 
         _infoAction.performed += OnInfo;
         _infoAction.Enable();
+
+        _panelAction.performed += OnPanel;
+        _panelAction.Enable();
     }
 
     private void OnDisable()
@@ -55,6 +66,9 @@ public class RunInputHandler : MonoBehaviour
 
         _infoAction.performed -= OnInfo;
         _infoAction.Disable();
+
+        _panelAction.performed -= OnPanel;
+        _panelAction.Disable();
     }
 
     private void OnNavigate(InputAction.CallbackContext ctx)
@@ -99,6 +113,12 @@ public class RunInputHandler : MonoBehaviour
     {
         if (!TerminalPopup.IsAnyOpen)
             _runManager.OnInfoKey();
+    }
+
+    private void OnPanel(InputAction.CallbackContext ctx)
+    {
+        if (!TerminalPopup.IsAnyOpen)
+            _runManager.OnTabKey();
     }
 
     private void OnCancel(InputAction.CallbackContext ctx)

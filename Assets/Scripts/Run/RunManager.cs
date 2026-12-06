@@ -40,14 +40,9 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     private RunShop _shop;
 
     private const string _PICK_MODULE = "pick_module";
-    private const string _PICK_UNINSTALL = "pick_uninstall";
-    private const string _SELL_MODULE = "sell_module";
-    private const string _SELL_PATCH = "sell_patch";
     private const string _MODULE_PACK = "module_pack";
     private const string _PATCH_PACK = "patch_pack";
     private const string _PACK_PICK = "pack_pick";
-    private const string PATCH_FORMAT = "{0}.patch";
-    private const string PATCH_PREFIX = "patch_";
     private const string _HACK_CONFIRM = "hack_confirm";
 
     // 콘솔 로그
@@ -58,6 +53,9 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     private const string _LOG_INSTALL = "log_install";
     private const string _LOG_NO_CREDIT = "log_no_credit";
     private const string _LOG_NO_PATCH_SLOT = "log_no_patch_slot";
+    private const string _LOG_NO_PATCH_TARGET = "log_no_patch_target";
+    private const string _LOG_PATCH_ATTACK_ONLY = "log_patch_attack_only";
+    private const string _LOG_PATCH_SUPPORT_ONLY = "log_patch_support_only";
     private const string _LOG_NODE_ENTER = "log_node_enter";
     private const string _LOG_PATCH = "log_patch";
     private const string _LOG_REPAIR = "log_repair";
@@ -70,7 +68,6 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     private const string _LOG_NO_CANDIDATE = "log_no_candidate";
     private const string _LOG_SELL = "log_sell";
     private const string _LOG_PACK_OPEN = "log_pack_open";
-    private const string MODULE_FORMAT = "{0}.so";
 
     private readonly List<ProgramModel> _playerAgents = new();
     private readonly List<ProgramModel> _enemyAgents = new();
@@ -86,7 +83,7 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
 
         _run = gameManager.CurrentRun ?? CreateDebugRun();
 
-        _battleView.Initialize(_battleManager.RoundController, _battleManager);
+        _battleView.Initialize(_battleManager, _view);
         _battleManager.OnBattleVictory += HandleBattleVictory;
         _battleManager.OnBattleDefeat += HandleBattleDefeat;
 
@@ -177,11 +174,13 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     #region Input
 
     /// <summary>
-    /// Enter: 노드 화면은 포커스 칸 실행, 보상은 선택, 실패는 강제 종료
+    /// Enter: 전투는 확정/실행, 노드 화면은 포커스 칸 실행, 보상은 선택, 실패는 강제 종료
     /// </summary>
     public void OnEnterKey()
     {
-        if (_modulePick.IsOpen)
+        if (_battleView.IsInputActive)
+            _battleView.OnEnter();
+        else if (_modulePick.IsOpen)
             _modulePick.Activate();
         else if (_failView.IsOpen)
             _failView.Confirm();
@@ -192,11 +191,13 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     }
 
     /// <summary>
-    /// Space: 노드 화면은 포커스 칸 실행, 보상은 선택
+    /// Space: 전투는 AUTO/카드 고르기, 노드 화면은 포커스 칸 실행, 보상은 선택
     /// </summary>
     public void OnSpaceKey()
     {
-        if (_modulePick.IsOpen)
+        if (_battleView.IsInputActive)
+            _battleView.OnSpace();
+        else if (_modulePick.IsOpen)
             _modulePick.Activate();
         else if (_failView.IsOpen)
             _failView.Confirm();
@@ -208,21 +209,31 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
 
     public void OnHorizontal(int direction)
     {
+        if (_battleView.IsInputActive)
+        {
+            _battleView.OnHorizontal(direction);
+            return;
+        }
+
         if (_modulePick.IsOpen)
             return;
 
+        // 보상 목록은 위아래로만
         if (_rewardView.IsOpen)
-            _rewardView.MoveFocus(direction);
-        else if (_sectorEntryView.IsOpen)
+            return;
+
+        if (_sectorEntryView.IsOpen)
             _sectorEntryView.OnHorizontal(direction);
     }
 
     public void OnVertical(int direction)
     {
-        if (_modulePick.IsOpen)
+        if (_battleView.IsInputActive)
+            _battleView.OnVertical(direction);
+        else if (_modulePick.IsOpen)
             _modulePick.MoveFocus(direction);
         else if (_rewardView.IsOpen)
-            return;
+            _rewardView.MoveFocus(direction);
         else if (_sectorEntryView.IsOpen)
             _sectorEntryView.OnVertical(direction);
     }
@@ -232,6 +243,9 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     /// </summary>
     public bool OnCancelKey()
     {
+        if (_flow != null && _flow.Phase == RunPhase.BATTLE && _battleView.TryCancel())
+            return true;
+
         if (_modulePick.IsOpen)
         {
             _modulePick.Back();
@@ -246,6 +260,15 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
         }
 
         return _sectorEntryView.IsOpen && _sectorEntryView.Cancel();
+    }
+
+    /// <summary>
+    /// Tab: 전투 중 모듈 패널 열기/닫기
+    /// </summary>
+    public void OnTabKey()
+    {
+        if (_flow != null && _flow.Phase == RunPhase.BATTLE)
+            _battleView.TogglePanel();
     }
 
     public void OnInfoKey()
@@ -323,13 +346,20 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     /// </summary>
     private void QuitRun()
     {
-        _view.OpenRestartConfirm(onYes: () => FinishRun(isClear: false));
+        _view.OpenRestartConfirm(onYes: () =>
+        {
+            // 프로그램만 닫음 (전원 끄는 소리 말고)
+            SoundPlayer.Play(SoundPlayer.SELECT);
+            FinishRun(isClear: false);
+        });
     }
 
     private void FinishRun(bool isClear)
     {
         // 기록하기 전에 그룹 먼저 골라둠
         var trigger = isClear ? StoryTrigger.RUN_CLEAR : StoryTrigger.RUN_FAIL;
+        if (isClear)
+            SoundPlayer.Play(SoundPlayer.CLEAR);
 
         PlayEvent(trigger, () =>
         {
@@ -417,12 +447,16 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
             return;
         }
 
+        var integrityBefore = _run.Player.CurrentIntegrity;
         ApplyOffer(offer, () =>
         {
             _run.TrySpendChips(offer.Price);
             offer.MarkSold();
             SoundPlayer.Play(SoundPlayer.SELECT);
             RefreshShop();
+
+            if (offer.Type == RunOfferType.REPAIR)
+                _sectorEntryView.PlayIntegrityUp(integrityBefore);
         });
     }
 
@@ -454,7 +488,7 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
         var title = UIText.Get(isModule ? _MODULE_PACK : _PATCH_PACK);
 
         _view.AddLog(UIText.Format(_LOG_PACK_OPEN, isModule ? "modules" : "patches"));
-        _rewardView.ShowPack(title, UIText.Get(_PACK_PICK), pack, CanApply, LogDenyReason, ApplyOffer, onDone: RefreshShop);
+        _rewardView.ShowPack(_run, title, UIText.Get(_PACK_PICK), pack, CanApply, LogDenyReason, ApplyOffer, onDone: RefreshShop);
     }
 
     #region Uninstall
@@ -469,24 +503,27 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
             return;
         }
 
-        _modulePick.Open(UIText.Get(_PICK_UNINSTALL), modules, canPick: _ => true, onPick: OpenSellMenu, onBack: null);
+        // 왼쪽 패널에서 바로 고르고 판매
+        _sectorEntryView.BeginUninstall(GetSellPrice, Sell);
     }
 
-    private void OpenSellMenu(ModuleModel module)
+    // 0 모듈, 1부터 패치
+    private static int GetSellPrice(ModuleModel module, int index)
     {
-        var labels = new List<string> { string.Format(UIText.Get(_SELL_MODULE), GameConstants.ModuleSellPrice) };
-        var actions = new List<Action> { () => SellModule(module) };
+        return index == 0 ? GetModuleSellPrice(module) : GameConstants.PatchSellPrice;
+    }
 
-        var patches = module.InstalledPatches;
-        for (int i = 0, iMax = patches.Count; i < iMax; i++)
+    private void Sell(ModuleModel module, int index)
+    {
+        if (index == 0)
         {
-            var patch = patches[i];
-            var patchName = string.Format(PATCH_FORMAT, patch.Data.id.Replace(PATCH_PREFIX, string.Empty));
-            labels.Add(string.Format(UIText.Get(_SELL_PATCH), patchName, GameConstants.PatchSellPrice));
-            actions.Add(() => SellPatch(module, patch));
+            SellModule(module);
+            return;
         }
 
-        _view.OpenPicker(string.Format(MODULE_FORMAT, module.Command.Data.GetName()), labels.ToArray(), actions.ToArray());
+        var patches = module.InstalledPatches;
+        if (index - 1 < patches.Count)
+            SellPatch(module, patches[index - 1]);
     }
 
     private void SellModule(ModuleModel module)
@@ -533,11 +570,18 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     }
 
     // 판매, 교체 공통 (판매가 돌려받음)
+    // 설치된 패치 값까지 같이 돌려받음
+    private static int GetModuleSellPrice(ModuleModel module)
+    {
+        return GameConstants.ModuleSellPrice + module.InstalledPatches.Count * GameConstants.PatchSellPrice;
+    }
+
     private void RemoveAndRefund(ModuleModel module)
     {
+        var price = GetModuleSellPrice(module);
         _run.RemoveModule(module);
-        _run.AddChips(GameConstants.ModuleSellPrice, isEarned: false);
-        _view.AddLog(UIText.Format(_LOG_SELL, $"{module.Command.Data.id}.so", GameConstants.ModuleSellPrice));
+        _run.AddChips(price, isEarned: false);
+        _view.AddLog(UIText.Format(_LOG_SELL, $"{module.Command.Data.id}.so", price));
         SoundPlayer.Play(SoundPlayer.SELECT);
     }
 
@@ -558,7 +602,7 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
         _run.AddChips(chips);
         _run.RecordKill();
 
-        _rewardView.Show(isBoss, chips, _shop.CreateRewards(), GameConstants.RewardPickCount, CanApply, LogDenyReason, ApplyOffer, next);
+        _rewardView.Show(_run, isBoss, chips, _shop.CreateRewards(), CanApply, LogDenyReason, ApplyOffer, next);
     }
 
     /// <summary>
@@ -580,6 +624,13 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
                 return _shop.HasModuleCandidate();
 
             case RunOfferType.PATCH:
+                for (int i = 0, iMax = _run.Modules.Count; i < iMax; i++)
+                {
+                    if (RunState.CanAddPatch(_run.Modules[i], offer.Id))
+                        return true;
+                }
+                return false;
+
             case RunOfferType.PATCH_PACK:
                 for (int i = 0, iMax = _run.Modules.Count; i < iMax; i++)
                 {
@@ -607,7 +658,7 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
 
             case RunOfferType.PATCH:
             case RunOfferType.PATCH_PACK:
-                _view.AddLog(UIText.Get(_LOG_NO_PATCH_SLOT));
+                _view.AddLog(UIText.Get(HasPatchSlot() ? _LOG_NO_PATCH_TARGET : _LOG_NO_PATCH_SLOT));
                 break;
         }
     }
@@ -646,14 +697,14 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
         if (_run.IsModuleFull)
         {
             _view.AddLog(UIText.Format(_LOG_MODULE_FULL, GameConstants.MaxModuleCount));
-            _modulePick.Open(UIText.Get(_PICK_REPLACE), _run.Modules,
+            PickModule(UIText.Get(_PICK_REPLACE),
                 canPick: module => CanRemoveModule(module, data),
                 onPick: module =>
                 {
                     RemoveAndRefund(module);
                     InstallModule(data, onApplied);
                 },
-                onBack: null);
+                onDeny: _ => LogRemoveDeny());
             return;
         }
 
@@ -668,13 +719,23 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
         onApplied?.Invoke();
     }
 
-    private void ApplyPatch(string patchId, Action onApplied)
+    private bool HasPatchSlot()
     {
-        // 패치 자리가 남은 모듈만
-        var targets = new List<ModuleModel>();
         for (int i = 0, iMax = _run.Modules.Count; i < iMax; i++)
         {
             if (RunState.CanAddPatch(_run.Modules[i]))
+                return true;
+        }
+        return false;
+    }
+
+    private void ApplyPatch(string patchId, Action onApplied)
+    {
+        // 패치 자리가 남고 타입이 맞는 모듈만
+        var targets = new List<ModuleModel>();
+        for (int i = 0, iMax = _run.Modules.Count; i < iMax; i++)
+        {
+            if (RunState.CanAddPatch(_run.Modules[i], patchId))
                 targets.Add(_run.Modules[i]);
         }
 
@@ -684,16 +745,45 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
             return;
         }
 
-        // 자리 없는 모듈도 보여주되 못 고름
-        _modulePick.Open(UIText.Get(_PICK_MODULE), _run.Modules,
-            canPick: RunState.CanAddPatch,
+        // 자리 없거나 타입 안 맞는 모듈도 보여주되 못 고름
+        PickModule(UIText.Get(_PICK_MODULE),
+            canPick: module => RunState.CanAddPatch(module, patchId),
             onPick: target =>
             {
                 _run.AddPatch(target, patchId);
                 _view.AddLog(UIText.Format(_LOG_PATCH, target.Command.Data.id, patchId));
                 onApplied?.Invoke();
             },
-            onBack: null);
+            onDeny: target => LogPatchDeny(target, patchId));
+    }
+
+    // 자리가 없는지, 타입이 안 맞는지
+    private void LogPatchDeny(ModuleModel target, string patchId)
+    {
+        if (!RunState.CanAddPatch(target))
+        {
+            _view.AddLog(UIText.Get(_LOG_NO_PATCH_SLOT));
+            return;
+        }
+
+        var data = DataLoader.GetPatchData(patchId);
+        if (data == null)
+            return;
+
+        var key = data.moduleType == PatchTarget.ATTACK ? _LOG_PATCH_ATTACK_ONLY : _LOG_PATCH_SUPPORT_ONLY;
+        _view.AddLog(UIText.Get(key));
+    }
+
+    // 보상, 팩 화면이면 왼쪽 패널에서, 아니면 모듈 고르기 창
+    private void PickModule(string title, Func<ModuleModel, bool> canPick, Action<ModuleModel> onPick, Action<ModuleModel> onDeny)
+    {
+        if (_rewardView.IsOpen)
+        {
+            _rewardView.PickModule(title, canPick, onPick, onDeny);
+            return;
+        }
+
+        _modulePick.Open(title, _run.Modules, canPick, onPick, onBack: null);
     }
 
     #endregion
@@ -732,8 +822,7 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
         }
 
         _view.AddLog(UIText.Format(_LOG_BATTLE_START, _enemyAgents.Count));
-        _battleView.SetupLayerButtons(GameConstants.GetMaxLayerBySector(_flow.Sector));
-        _battleManager.StartBattle(_playerAgents, _enemyAgents, _run.NextBattleSeed());
+        _battleManager.StartBattle(_playerAgents, _enemyAgents, GameConstants.GetMaxLayerBySector(_flow.Sector), _run.NextBattleSeed());
     }
 
     // TODO: 전투 테이블 만들면 교체 (일반 1, 보스 2)
@@ -745,12 +834,14 @@ public class RunManager : SceneManagerBase<RunHudView, RunInputHandler>
     private void HandleBattleVictory()
     {
         _view.AddLog(UIText.Get(_LOG_BATTLE_WIN));
+        SoundPlayer.Play(SoundPlayer.CLEAR);
         _flow.WinBattle();
     }
 
     private void HandleBattleDefeat()
     {
         _view.AddLog(UIText.Get(_LOG_BATTLE_LOSE));
+        SoundPlayer.Play(SoundPlayer.DEFEAT);
         _flow.LoseBattle();
     }
 

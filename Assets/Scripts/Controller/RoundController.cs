@@ -11,18 +11,36 @@ public class RoundController
     private int _currentRound;
     private int _currentLayer;
     private int _currentTurnIndex;
+    private int _maxLayer = GameConstants.MaxLayer;
     private RoundPhase _phase = RoundPhase.IDLE;
 
     public CombatController Combat => _combat;
     public BattleRandom BattleRandom => _random;
     public int CurrentRound => _currentRound;
     public int CurrentLayer => _currentLayer;
+    public int MaxLayer => _maxLayer;
+    public IReadOnlyList<ProgramModel> Participants => _participants;
     public RoundPhase Phase => _phase;
     public ProgramModel CurrentActor => _currentLayerAgents.Count > 0 ? _currentLayerAgents[_currentTurnIndex] : null;
 
     // 이벤트
     public event Action<RoundPhase> OnPhaseChanged;
+
+    /// <summary>
+    /// 같은 레이어 순서 주사위 (낮은 순, 각자 굴린 값, 동점 재굴림인지)
+    /// </summary>
+    public event Action<IReadOnlyList<ProgramModel>, IReadOnlyList<int>, IReadOnlyList<int>, bool> OnInitiativeRolled;
     public event Action<ProgramModel> OnTurnStarted;
+
+    /// <summary>
+    /// 유닛이 있는 레이어 차례가 왔을 때 (빈 레이어는 안 부름)
+    /// </summary>
+    public event Action<int> OnLayerStarted;
+
+    /// <summary>
+    /// 라운드 끝났을 때 (다음 라운드 시작 전)
+    /// </summary>
+    public event Action<int> OnRoundEnded;
 
     /// <summary>
     /// 페이즈 변경 이벤트 안에서 전투가 끝났으면 false 리턴
@@ -37,8 +55,10 @@ public class RoundController
 
     #region Battle Flow
 
-    public void StartBattle(List<ProgramModel> participants, ulong seed)
+    /// <param name="maxLayer">섹터별 최대 레이어</param>
+    public void StartBattle(List<ProgramModel> participants, ulong seed, int maxLayer)
     {
+        _maxLayer = maxLayer;
         _random = new BattleRandom(seed);
         _combat = new CombatController(_random.HitCheck);
 
@@ -68,7 +88,8 @@ public class RoundController
             if (_participants[i] is not EnemyProgramModel enemy)
                 continue;
 
-            enemy.DecideEnemyLayer();
+            enemy.DecideEnemyLayer(_maxLayer, _random.AI);
+            enemy.DecideIntent(_currentRound);
         }
 
         // 4. 플레이어 입력 대기
@@ -77,10 +98,10 @@ public class RoundController
 
     public void OnPlayerSelectLayer(int layer)
     {
-        if (!SetPhase(RoundPhase.PROCESSING))
+        if (_phase != RoundPhase.LAYER_SELECT)
             return;
 
-        // 5. 플레이어 라운드 준비
+        // 5. 플레이어 라운드 준비 (공개 연출 전에 레이어 먼저 바꿈)
         for (int i = 0, iMax = _participants.Count; i < iMax; i++)
         {
             if (_participants[i].Team is not Team.PLAYER)
@@ -95,7 +116,10 @@ public class RoundController
             _participants[i].OnRoundStart();
         }
 
-        // 7. 턴 처리 시작
+        if (!SetPhase(RoundPhase.PROCESSING))
+            return;
+
+        // 7. 높은 레이어부터 턴 처리 (내 타이밍에 모듈 고르기)
         _currentLayer = GameConstants.MaxLayer + 1;
         ProcessNextLayer();
     }
@@ -130,6 +154,8 @@ public class RoundController
             return;
         }
 
+        OnLayerStarted?.Invoke(_currentLayer);
+
         // 같은 레이어 안에서 정렬
         SortCurrentLayerAgents();
 
@@ -149,7 +175,6 @@ public class RoundController
         else
         {
             SetPhase(RoundPhase.ENEMY_TURN);
-            // TODO: AI 행동
         }
     }
 
@@ -158,11 +183,34 @@ public class RoundController
         if (_currentLayerAgents.Count <= 1)
             return;
 
-        // 주사위는 정렬 전에 미리 굴려둠
-        var rollValues = new Dictionary<ProgramModel, int>();
+        // 굴린 합을 순서대로 쌓아둠 (동점이면 다시 굴려서 뒤에 붙임)
+        var history = new Dictionary<ProgramModel, List<int>>();
         for (int i = 0, iMax = _currentLayerAgents.Count; i < iMax; i++)
         {
-            rollValues[_currentLayerAgents[i]] = DamageCalculator.RollDice(_random.TurnOrder);
+            history[_currentLayerAgents[i]] = new List<int>();
+        }
+
+        var rolling = new List<ProgramModel>(_currentLayerAgents);
+        var attempt = 0;
+        while (rolling.Count > 1)
+        {
+            RollInitiative(rolling, history, attempt);
+            attempt++;
+
+            // 지금까지 합이 완전히 같은 쪽만 다시
+            var next = new List<ProgramModel>();
+            for (int i = 0, iMax = rolling.Count; i < iMax; i++)
+            {
+                for (int k = 0; k < iMax; k++)
+                {
+                    if (i != k && IsSameHistory(history[rolling[i]], history[rolling[k]]))
+                    {
+                        next.Add(rolling[i]);
+                        break;
+                    }
+                }
+            }
+            rolling = next;
         }
 
         _currentLayerAgents.Sort((a, b) =>
@@ -173,9 +221,48 @@ public class RoundController
             if (aPriority != bPriority)
                 return bPriority.CompareTo(aPriority);
 
-            // 2. 주사위가 낮은 쪽이 먼저
-            return rollValues[a].CompareTo(rollValues[b]);
+            // 2. 주사위가 낮은 쪽이 먼저 (동점이면 다시 굴린 값)
+            return CompareHistory(history[a], history[b]);
         });
+    }
+
+    // 한 번 굴리고 연출용으로 낮은 순 정렬해서 알림
+    private void RollInitiative(List<ProgramModel> rolling, Dictionary<ProgramModel, List<int>> history, int attempt)
+    {
+        var rolls = new List<(ProgramModel agent, int a, int b)>(rolling.Count);
+        for (int i = 0, iMax = rolling.Count; i < iMax; i++)
+        {
+            DamageCalculator.RollDicePair(_random.TurnOrder, out var a, out var b);
+            history[rolling[i]].Add(a + b);
+            rolls.Add((rolling[i], a, b));
+        }
+        rolls.Sort((x, y) => (x.a + x.b).CompareTo(y.a + y.b));
+
+        var order = new List<ProgramModel>(rolls.Count);
+        var dieA = new List<int>(rolls.Count);
+        var dieB = new List<int>(rolls.Count);
+        for (int i = 0, iMax = rolls.Count; i < iMax; i++)
+        {
+            order.Add(rolls[i].agent);
+            dieA.Add(rolls[i].a);
+            dieB.Add(rolls[i].b);
+        }
+        OnInitiativeRolled?.Invoke(order, dieA, dieB, attempt > 0);
+    }
+
+    private static bool IsSameHistory(List<int> a, List<int> b)
+    {
+        return CompareHistory(a, b) == 0;
+    }
+
+    private static int CompareHistory(List<int> a, List<int> b)
+    {
+        for (int i = 0, iMax = Math.Min(a.Count, b.Count); i < iMax; i++)
+        {
+            if (a[i] != b[i])
+                return a[i].CompareTo(b[i]);
+        }
+        return 0;
     }
 
     public void EndRound()
@@ -186,6 +273,7 @@ public class RoundController
             _participants[i].OnRoundEnd();
         }
 
+        OnRoundEnded?.Invoke(_currentRound);
         StartRound();
     }
 

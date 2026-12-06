@@ -1,5 +1,5 @@
 ﻿id,trigger,slot,priority,cycleMin,cycleMax,sector,failMin,firstPlay,metHinderer,mode,weight,groupId,view
-7,MAIN_BEFORE,,10,1,0,0,0,,,FIXED,0,BOOT_01,LOG
+7,MAIN_BEFORE,,10,1,0,0,0,YES,,FIXED,0,BOOT_01,LOG
 8,MAIN_AFTER,,300,1,0,0,0,YES,,FIXED,0,MAIN_01,DIALOGUE
 6,BUILD_ENTER,,300,1,0,0,0,YES,,FIXED,0,BUILD_01,DIALOGUE
 1,RUN_START,,300,1,0,0,0,YES,,FIXED,0,OPEN_01,LOG

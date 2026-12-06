@@ -8,6 +8,9 @@ public abstract class BuffModel
     public bool IsExpired => _duration <= 0;
     protected int _duration;
 
+    public int Stack => _stack;
+    public int Duration => _duration;
+
     protected int _stack;
 
     public void Initialize(BuffData data)

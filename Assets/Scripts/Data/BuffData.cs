@@ -10,4 +10,14 @@ public class BuffData
     public string descEn;
     public BuffType type;
     public bool isVolatile;
+
+    public string GetName()
+    {
+        return SettingManager.Instance.Language == LANGUAGE.Ko ? nameKo : nameEn;
+    }
+
+    public string GetDesc()
+    {
+        return SettingManager.Instance.Language == LANGUAGE.Ko ? descKo : descEn;
+    }
 }

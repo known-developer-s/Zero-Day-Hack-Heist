@@ -6,6 +6,11 @@ public class BuffStatus
     private List<BuffModel> _buffs = new();
     private List<BuffRequest> _pending = new();
 
+    /// <summary>
+    /// 걸려 있는 버프 (화면 표시용)
+    /// </summary>
+    public IReadOnlyList<BuffModel> Buffs => _buffs;
+
     public BuffStatus(ProgramModel owner)
     {
     }

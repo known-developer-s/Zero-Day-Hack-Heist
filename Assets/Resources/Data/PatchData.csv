@@ -1,15 +1,15 @@
-﻿id,descKo,descEn,effects
-patch_boost,공격력 2 증가,Increase attack by 2,Payload:2
-patch_rapid,클럭 코스트 1 감소,Reduce clock cost by 1,ClockCost:-1
-patch_extracritical,크리티컬 배율을 0.5 증가,Increase critical multiplier by 0.5,CritMult:0.5
-patch_4xscope,거리가 2 이상일 때 공격력 1 증가,Increase penetration by 1 when distance is 2 or more,Penetration:1:Distance>=2
-patch_8xscope,거리가 4 이상일 때 공격력 2 증가,Increase penetration by 2 when distance is 4 or more,Penetration:2:Distance>=4
-patch_burst,공격력 (4-거리)만큼 증가 (최소 0),Increase attack by (4-distance) (min 0),Payload:4:0Distance:0
-patch_armor,최대 무결성 10 증가,Increase max integrity by 10,MaxInt:10
-patch_regen,라운드 종료 시 무결성 3 회복,Restore 3 integrity at end of round,Regen:3:RoundEnd
-patch_deflect,피격 시 15% 확률로 무효화,15% chance to deflect when hit,Deflect:15
-patch_recovery,사망 시 무결성 10으로 부활(전투당 1회),"On death, revive with 10 integrity (once per battle)",Revive:10:1
-patch_cache,남은 클럭 코스트 다음 라운드 전이 (최대 2),Carry over unused clock to next round (max 2),ClockCarry:2
-patch_priority,"동속일 때 먼저 행동 (단, 모두 이 효과가 있을 경우 플레이어가 우선됨)",Act first at same layer (player wins ties if both have this effect),Priority
-patch_adaptive,공격력 1 증가,Increase penetration by 1,Penetration:1:Distance>=2
-patch_memoryexpansion,모듈 슬롯 1 증가,Increase module slot by 1,ModuleSlot:1
+﻿id,descKo,descEn,effects,moduleType
+patch_boost,공격력 2 증가,Increase attack by 2,Payload:2,ATTACK
+patch_rapid,클럭 코스트 1 감소,Reduce clock cost by 1,ClockCost:-1,ALL
+patch_extracritical,크리티컬 배율을 0.5 증가,Increase critical multiplier by 0.5,CritMult:0.5,ATTACK
+patch_4xscope,거리가 2 이상일 때 공격력 1 증가,Increase penetration by 1 when distance is 2 or more,Penetration:1:Distance>=2,ATTACK
+patch_8xscope,거리가 4 이상일 때 공격력 2 증가,Increase penetration by 2 when distance is 4 or more,Penetration:2:Distance>=4,ATTACK
+patch_burst,공격력 (4-거리)만큼 증가 (최소 0),Increase attack by (4-distance) (min 0),Payload:4:0Distance:0,ATTACK
+patch_armor,최대 무결성 10 증가,Increase max integrity by 10,MaxInt:10,ALL
+patch_regen,라운드 종료 시 무결성 3 회복,Restore 3 integrity at end of round,Regen:3:RoundEnd,ALL
+patch_deflect,피격 시 15% 확률로 무효화,15% chance to deflect when hit,Deflect:15,ALL
+patch_recovery,사망 시 무결성 10으로 부활(전투당 1회),"On death, revive with 10 integrity (once per battle)",Revive:10:1,ALL
+patch_cache,남은 클럭 코스트 다음 라운드 전이 (최대 2),Carry over unused clock to next round (max 2),ClockCarry:2,ALL
+patch_priority,"동속일 때 먼저 행동 (단, 모두 이 효과가 있을 경우 플레이어가 우선됨)",Act first at same layer (player wins ties if both have this effect),Priority,ALL
+patch_adaptive,공격력 1 증가,Increase penetration by 1,Penetration:1:Distance>=2,ATTACK
+patch_memoryexpansion,모듈 슬롯 1 증가,Increase module slot by 1,ModuleSlot:1,ALL

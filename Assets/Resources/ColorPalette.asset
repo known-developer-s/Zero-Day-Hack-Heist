@@ -12,25 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ab27f41c3ce6e0246b271e521fd97f6e, type: 3}
   m_Name: ColorPalette
   m_EditorClassIdentifier: 
-  _cardBackground: {r: 0.035, g: 0.055, b: 0.045, a: 1}
-  _cardSelectedBackground: {r: 0.07, g: 0.2, b: 0.11, a: 1}
-  _patchBackground: {r: 0.06, g: 0.09, b: 0.07, a: 1}
-  _borderDefault: {r: 0.2, g: 0.3, b: 0.24, a: 1}
-  _borderSelected: {r: 0.3, g: 1, b: 0.45, a: 1}
-  _borderHighlightened: {r: 0.85, g: 1, b: 0.9, a: 1}
-  _borderLocked: {r: 0.1, g: 0.12, b: 0.11, a: 1}
-  _defaultText: {r: 0.75, g: 0.95, b: 0.8, a: 1}
-  _textLabel: {r: 0.45, g: 0.6, b: 0.5, a: 1}
-  _textMetaInfo: {r: 0.55, g: 0.8, b: 0.75, a: 1}
-  _textInt: {r: 0.45, g: 0.95, b: 0.55, a: 1}
-  _textPwr: {r: 1, g: 0.6, b: 0.35, a: 1}
-  _speakerSystem: {r: 0.95, g: 0.97, b: 0.96, a: 1}
+  _cardBackground: {r: 0.059, g: 0.051, b: 0.055, a: 1}
+  _cardSelectedBackground: {r: 0.149, g: 0.125, b: 0.137, a: 1}
+  _patchBackground: {r: 0.122, g: 0.102, b: 0.114, a: 1}
+  _borderDefault: {r: 0.29, g: 0.247, b: 0.271, a: 1}
+  _borderSelected: {r: 0.91, g: 1.0, b: 0.227, a: 1}
+  _borderHighlightened: {r: 0.91, g: 1.0, b: 0.227, a: 1}
+  _borderLocked: {r: 0.149, g: 0.125, b: 0.137, a: 1}
+  _defaultText: {r: 0.925, g: 0.902, b: 0.863, a: 1}
+  _textLabel: {r: 0.71, g: 0.682, b: 0.643, a: 1}
+  _textMetaInfo: {r: 0.71, g: 0.682, b: 0.643, a: 1}
+  _textInt: {r: 0.91, g: 1.0, b: 0.227, a: 1}
+  _textPwr: {r: 0.878, g: 0.353, b: 0.275, a: 1}
+  _speakerSystem: {r: 0.71, g: 0.682, b: 0.643, a: 1}
   _speakerPlayer: {r: 0.58805025, g: 0.9579973, b: 1, a: 1}
   _speakerRed: {r: 1, g: 0.5, b: 0.5, a: 1}
   _speakerGreen: {r: 0.55, g: 1, b: 0.62, a: 1}
-  _moduleAttack: {r: 1, g: 0.45, b: 0.35, a: 1}
-  _moduleSupport: {r: 0.4, g: 0.8, b: 1, a: 1}
-  _storyBackground: {r: 0.035, g: 0.055, b: 0.045, a: 0.97}
+  _moduleAttack: {r: 0.878, g: 0.353, b: 0.275, a: 1}
+  _moduleSupport: {r: 0.478, g: 0.655, b: 0.851, a: 1}
+  _storyBackground: {r: 0.122, g: 0.102, b: 0.114, a: 1}
   _outlineSystem: {r: 0.6, g: 0.65, b: 0.62, a: 0.8}
   _outlinePlayer: {r: 0.35, g: 0.85, b: 1, a: 0.8}
   _outlineRed: {r: 1, g: 0.35, b: 0.35, a: 0.8}

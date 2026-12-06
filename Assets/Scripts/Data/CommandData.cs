@@ -15,6 +15,13 @@ public class CommandData
     public int penModifier;
     public int payload;
     public float criticalMultiplier;
+
+    // 서포트 쿨타임 (라운드, 비우면 1)
+    public int cooldown;
+
+    // 효과 대상과 수 (비우면 1명)
+    public TargetType targetType;
+    public int targetCount;
     public string[] effects;
 
     public string GetName()
@@ -52,6 +59,16 @@ public class CommandData
     public string GetClockDots()
     {
         return new string(CLOCK_DOT, Math.Clamp(clockCost, 0, MAX_CLOCK_DOTS));
+    }
+
+    public int GetTargetCount()
+    {
+        return targetCount > 0 ? targetCount : 1;
+    }
+
+    public int GetCooldown()
+    {
+        return cooldown > 0 ? cooldown : 1;
     }
 
     public string GetRange()

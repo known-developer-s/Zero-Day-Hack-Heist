@@ -15,6 +15,7 @@ public class ModuleInfoView : MonoBehaviour
     private const string _ATTACK = "payload";
     private const string _CLOCK = "clock";
     private const string _RANGE = "range";
+    private const string _CANCEL = "cancel";
     private const string _CRIT = "crit";
     private const string _PEN = "penetration";
     private const string _INFO_ATTACK = "info_attack";
@@ -48,10 +49,22 @@ public class ModuleInfoView : MonoBehaviour
     [SerializeField] private RectTransform _badge;
     [SerializeField] private Button _badgeButton;
 
+    [Tooltip("배지 아래 작은 칸 (언인스톨 판매가), 없는 씬은 비워둠")]
+    [SerializeField] private GameObject _badgeNoteBox;
+    [SerializeField] private TMP_Text _badgeNote;
+    [Tooltip("판매 칸 테두리 (포커스 표시)")]
+    [SerializeField] private Outline _badgeNoteOutline;
+    [Tooltip("판매가 아래 취소 (없어도 됨)")]
+    [SerializeField] private Button _badgeCancel;
+    [SerializeField] private TMP_Text _badgeCancelLabel;
+    [SerializeField] private Image _badgeCancelBackground;
+
     /// <summary>
     /// [i] 배지 클릭 (키 누른 것과 같게 처리)
     /// </summary>
     public event Action OnBadgeClick;
+    public event Action OnBadgeCancel;
+    public event Action OnBadgeNoteClick;
 
     public bool IsOpen => _panel.gameObject.activeSelf;
 
@@ -64,6 +77,14 @@ public class ModuleInfoView : MonoBehaviour
     private void Awake()
     {
         _badgeButton.onClick.AddListener(() => OnBadgeClick?.Invoke());
+        if (_badgeNoteBox != null)
+            PointerInput.GetOrAdd(_badgeNoteBox).OnClick += () => OnBadgeNoteClick?.Invoke();
+
+        if (_badgeCancel != null)
+        {
+            _badgeCancel.onClick.AddListener(() => OnBadgeCancel?.Invoke());
+            _badgeCancelLabel.text = UIText.Get(_CANCEL);
+        }
         Clear();
     }
 
@@ -108,6 +129,30 @@ public class ModuleInfoView : MonoBehaviour
         Close();
         _badgeTarget = null;
         _badge.gameObject.SetActive(false);
+        SetBadgeNote(null);
+    }
+
+    /// <summary>
+    /// 배지 아래 글 (null이면 숨김)
+    /// </summary>
+    /// <param name="isCancelFocused">true면 취소, false면 판매 칸에 포커스</param>
+    public void SetBadgeNote(string note, bool showCancel = false, bool isCancelFocused = false)
+    {
+        if (_badgeNoteBox == null)
+            return;
+
+        var hasNote = !string.IsNullOrEmpty(note);
+        _badgeNote.text = note ?? string.Empty;
+        _badgeNoteBox.SetActive(hasNote);
+
+        if (_badgeNoteOutline != null)
+            _badgeNoteOutline.effectColor = isCancelFocused ? ColorPalette.BorderDefault : ColorPalette.Highlightened;
+
+        if (_badgeCancel != null)
+            _badgeCancel.gameObject.SetActive(hasNote && showCancel);
+
+        if (_badgeCancelBackground != null)
+            _badgeCancelBackground.color = isCancelFocused ? ColorPalette.Highlightened : ColorPalette.DefaultText;
     }
 
     private void Open(string text, RectTransform target)

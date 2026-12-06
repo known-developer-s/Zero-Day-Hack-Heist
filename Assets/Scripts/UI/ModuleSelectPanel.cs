@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
 {
     [SerializeField] private ScrollRect _scroll;
+    [SerializeField] private GameObject _upArrow;
+    [SerializeField] private GameObject _downArrow;
 
     private int _maxSelection = GameConstants.DefaultModuleSlotCount;
 
@@ -35,11 +37,14 @@ public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
 
     protected override ModuleCardView GetCard()
     {
-        return PoolManager.Instance.GetModuleCard();
+        var card = PoolManager.Instance.GetModuleCard();
+        card.SetFitHeight(false);
+        return card;
     }
 
     protected override void ReleaseCard(ModuleCardView card)
     {
+        card.SetFitHeight(true);
         PoolManager.Instance.ReleaseModuleCard(card);
     }
 
@@ -81,6 +86,17 @@ public class ModuleSelectPanel : SelectPanel<CommandData, ModuleCardView>
         }
 
         _scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(viewTop / scrollRange);
+    }
+
+    // 위아래로 더 있으면 화살표
+    private void LateUpdate()
+    {
+        var scrollRange = _content.rect.height - _scroll.viewport.rect.height;
+        var canScroll = scrollRange > 1f;
+        var position = _scroll.verticalNormalizedPosition;
+
+        _upArrow.SetActive(canScroll && position < 0.999f);
+        _downArrow.SetActive(canScroll && position > 0.001f);
     }
 
     public override void ConfirmSelection()

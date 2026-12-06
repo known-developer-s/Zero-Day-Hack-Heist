@@ -34,6 +34,7 @@ public class ShopItemView : MonoBehaviour
     [SerializeField] private Image _background;
     [SerializeField] private Outline _outline;
     [SerializeField] private TMP_Text _label;
+    [SerializeField] private Color _disabledText = new(0.29f, 0.25f, 0.27f, 1f);
 
     public event Action OnClick;
     public event Action OnHover;
@@ -129,7 +130,8 @@ public class ShopItemView : MonoBehaviour
     {
         _background.color = _isFocused && _isAvailable ? ColorPalette.CardSelectedBackground : ColorPalette.CardBackground;
         _outline.effectColor = _isFocused ? ColorPalette.Highlightened : ColorPalette.BorderDefault;
-        _label.color = _isAvailable ? ColorPalette.DefaultText : ColorPalette.TextLabel;
+        // 못 사는 건 확실히 흐리게
+        _label.color = _isAvailable ? ColorPalette.DefaultText : _disabledText;
     }
 
     private static void GetTexts(RunOffer offer, out string tag, out string name, out string desc)
@@ -154,7 +156,7 @@ public class ShopItemView : MonoBehaviour
                 tag = UIText.Get(_MODULE_TAG);
                 name = string.Format(MODULE_FORMAT, data != null ? data.GetName() : offer.Id);
                 var lines = data?.GetDesc();
-                desc = lines != null && lines.Length > 0 ? lines[0] : $"{UIText.Get(_ATTACK)} {data?.payload} / CLOCK {data?.clockCost}";
+                desc = lines != null && lines.Length > 0 ? lines[0] : $"{Colored(UIText.Get(_ATTACK) + " " + data?.payload, ColorPalette.TextPwr)} / CLOCK {data?.clockCost}";
                 break;
             }
             case RunOfferType.PATCH:
@@ -162,14 +164,20 @@ public class ShopItemView : MonoBehaviour
                 var data = DataLoader.GetPatchData(offer.Id);
                 tag = UIText.Get(_PATCH_TAG);
                 name = string.Format(PATCH_FORMAT, offer.Id.Replace(PATCH_PREFIX, string.Empty));
-                desc = data != null ? data.GetDesc() : string.Empty;
+                desc = data != null ? data.GetDescWithTarget() : string.Empty;
                 break;
             }
             default:
                 tag = UIText.Get(_REPAIR);
                 name = "fsck";
-                desc = $"{UIText.Get(_INTEGRITY)} +{GameConstants.RepairAmount}";
+                desc = Colored($"{UIText.Get(_INTEGRITY)} +{GameConstants.RepairAmount}", ColorPalette.TextInt);
                 break;
         }
+    }
+
+    // 빌드 카드랑 같은 무결성, 공격력 색
+    private static string Colored(string text, Color color)
+    {
+        return $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>";
     }
 }

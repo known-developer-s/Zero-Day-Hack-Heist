@@ -23,6 +23,8 @@ public class SectorEntryView : MonoBehaviour
         START,
     }
 
+    private const float SHOP_GAP = 4f;
+
     private const string _NODE_BATTLE = "node_battle";
     private const string _NODE_BOSS = "node_boss";
     private const string _NEXT_TARGET = "next_target";
@@ -33,6 +35,12 @@ public class SectorEntryView : MonoBehaviour
     private const string _SHOP = "shop";
     private const string _UNINSTALL = "uninstall";
     private const string _UNINSTALL_DESC = "uninstall_desc";
+    private const string _UNINSTALL_CANCEL = "uninstall_cancel";
+    private const string _UNINSTALL_CANCEL_DESC = "uninstall_cancel_desc";
+    private const string _UNINSTALL_BACK = "uninstall_back";
+    private const string _UNINSTALL_BACK_DESC = "uninstall_back_desc";
+    private const string _SELL_MODULE_PRICE = "sell_module_price";
+    private const string _SELL_PATCH_PRICE = "sell_patch_price";
     private const string _REROLL = "reroll";
     private const string _REROLL_DESC = "reroll_desc";
     private const string PRICE_FORMAT = "{0} CR";
@@ -77,6 +85,12 @@ public class SectorEntryView : MonoBehaviour
     [SerializeField] private TMP_Text _enterLabel;
     [SerializeField] private Outline _enterOutline;
 
+    [Header("Shop Layout")]
+    [SerializeField] private float _shopRowWidth = 1232f;
+    [SerializeField] private Color _enterBackground = new(0.91f, 1f, 0.23f, 1f);
+    [SerializeField] private Color _enterFocusBackground = new(0.93f, 0.9f, 0.86f, 1f);
+    [SerializeField] private Color _enterFocusText = new(0.08f, 0.07f, 0.07f, 1f);
+
     /// <summary>
     /// 상점 칸 번호
     /// </summary>
@@ -94,26 +108,64 @@ public class SectorEntryView : MonoBehaviour
     private Action _onEnter;
     private FOCUS _focus = FOCUS.START;
 
+    // 언인스톨 중: 왼쪽 패널에서 모듈 고르고 판매, 패널과 취소 버튼만 됨
+    private bool _isUninstalling;
+    private RunState _run;
+
     private readonly StringBuilder _builder = new();
 
     private void Awake()
     {
-        _enterButton.onClick.AddListener(() => OnStartRequested?.Invoke());
+        // 언인스톨 중에 다른 버튼 누르면 언인스톨 끝내고 바로 실행
+        _enterButton.onClick.AddListener(() =>
+        {
+            EndUninstall();
+            OnStartRequested?.Invoke();
+        });
         PointerInput.GetOrAdd(_enterButton.gameObject).OnEnter += () => SetFocus(FOCUS.START);
 
         for (int i = 0, iMax = _shopItems.Length; i < iMax; i++)
         {
             var index = i;
             _shopItems[i].OnHover += () => SetFocus(FOCUS.SHOP_0 + index);
-            _shopItems[i].OnClick += () => OnBuy?.Invoke(index);
+            _shopItems[i].OnClick += () =>
+            {
+                EndUninstall();
+                SetFocus(FOCUS.SHOP_0 + index);
+                OnBuy?.Invoke(index);
+            };
         }
 
         _uninstallItem.OnHover += () => SetFocus(FOCUS.UNINSTALL);
         _programPanel.FocusChanged += RefreshModuleInfo;
-        _uninstallItem.OnClick += () => OnUninstall?.Invoke();
+        _programPanel.Clicked += () => SetFocus(FOCUS.PROGRAM);
+        _programPanel.SellTargetChanged += RefreshUninstallText;
+        _uninstallItem.OnClick += () =>
+        {
+            if (_isUninstalling)
+                BackUninstall();
+            else
+                OnUninstall?.Invoke();
+        };
         _rerollItem.OnHover += () => SetFocus(FOCUS.REROLL);
-        _rerollItem.OnClick += () => OnReroll?.Invoke();
+        _rerollItem.OnClick += () =>
+        {
+            EndUninstall();
+            SetFocus(FOCUS.REROLL);
+            OnReroll?.Invoke();
+        };
         _moduleInfo.OnBadgeClick += ToggleInfo;
+        _moduleInfo.OnBadgeCancel += BackUninstall;
+        _programPanel.CardHovered += index =>
+        {
+            SetFocus(FOCUS.PROGRAM);
+            _programPanel.FocusCard(index);
+        };
+        _moduleInfo.OnBadgeNoteClick += () =>
+        {
+            if (_isUninstalling)
+                _programPanel.ConfirmSell();
+        };
 
         _root.SetActive(false);
     }
@@ -131,7 +183,7 @@ public class SectorEntryView : MonoBehaviour
         _shopTitle.text = UIText.Get(_SHOP);
 
         _root.SetActive(true);
-        SetFocus(FOCUS.START);
+        SetFocus(FOCUS.SHOP_0);
     }
 
     /// <summary>
@@ -141,6 +193,7 @@ public class SectorEntryView : MonoBehaviour
     /// <param name="canReroll">돈이 되는지</param>
     public void RefreshShop(IReadOnlyList<RunOffer> offers, RunState run, Func<RunOffer, bool> canApply, bool canReroll)
     {
+        _run = run;
         _programPanel.Refresh(run);
         _creditText.text = string.Format(UIText.Get(_OWNED_CR), run.Chips);
 
@@ -151,7 +204,7 @@ public class SectorEntryView : MonoBehaviour
         }
 
         // 언인스톨은 고정 기능 (모듈, 패치 판매)
-        _uninstallItem.SetText($"{UIText.Get(_UNINSTALL)}\n<size=75%>{UIText.Get(_UNINSTALL_DESC)}</size>", run.Modules.Count > 0);
+        RefreshUninstallText();
         var rerollPrice = string.Format(PRICE_FORMAT, GameConstants.ShopRerollPrice);
         _rerollItem.SetText($"{UIText.Get(_REROLL)}  <b>{rerollPrice}</b>\n<size=75%>{UIText.Get(_REROLL_DESC)}</size>", canReroll);
 
@@ -160,6 +213,7 @@ public class SectorEntryView : MonoBehaviour
 
     public void Hide()
     {
+        EndUninstall();
         _moduleInfo.Clear();
         _root.SetActive(false);
         _onEnter = null;
@@ -177,6 +231,65 @@ public class SectorEntryView : MonoBehaviour
     public void DenyUninstall()
     {
         _uninstallItem.Deny();
+    }
+
+    /// <summary>
+    /// 언인스톨 시작: 왼쪽 패널에서 모듈 고르고 모듈/패치 판매 (ESC나 취소 버튼으로 한 단계씩 뒤로)
+    /// </summary>
+    /// <param name="getPrice">모듈, 커서 번호(0 모듈, 1부터 패치)로 판매가</param>
+    public void BeginUninstall(Func<ModuleModel, int, int> getPrice, Action<ModuleModel, int> onSell)
+    {
+        _isUninstalling = true;
+        _programPanel.BeginUninstall(getPrice, onSell);
+        SetFocus(FOCUS.PROGRAM);
+        _programPanel.Enter();
+        RefreshUninstallText();
+        SoundPlayer.Play(SoundPlayer.SELECT);
+    }
+
+    public void EndUninstall()
+    {
+        if (!_isUninstalling)
+            return;
+
+        _isUninstalling = false;
+        _programPanel.EndUninstall();
+        _programPanel.Exit();
+        SetFocus(FOCUS.UNINSTALL);
+        RefreshUninstallText();
+    }
+
+    // 판매 대상이 있으면 풀고 다시 모듈 고르기, 없으면 언인스톨 끝
+    private void BackUninstall()
+    {
+        if (!_programPanel.ClearSellTarget())
+        {
+            EndUninstall();
+            return;
+        }
+
+        SetFocus(FOCUS.PROGRAM);
+        _programPanel.Enter();
+        SoundPlayer.Play(SoundPlayer.SELECT);
+    }
+
+    private void RefreshUninstallText()
+    {
+        var hasModule = _run != null && _run.Modules.Count > 0;
+        if (_isUninstalling && _programPanel.HasSellTarget)
+            _uninstallItem.SetText($"{UIText.Get(_UNINSTALL_BACK)}\n<size=75%>{UIText.Get(_UNINSTALL_BACK_DESC)}</size>", true);
+        else if (_isUninstalling)
+            _uninstallItem.SetText($"{UIText.Get(_UNINSTALL_CANCEL)}\n<size=75%>{UIText.Get(_UNINSTALL_CANCEL_DESC)}</size>", true);
+        else
+            _uninstallItem.SetText($"{UIText.Get(_UNINSTALL)}\n<size=75%>{UIText.Get(_UNINSTALL_DESC)}</size>", hasModule);
+    }
+
+    /// <summary>
+    /// 무결성 수리: 왼쪽 무결성 숫자 1씩 오름
+    /// </summary>
+    public void PlayIntegrityUp(int from)
+    {
+        _programPanel.PlayIntegrityUp(from, null);
     }
 
     public void DenyReroll()
@@ -207,25 +320,19 @@ public class SectorEntryView : MonoBehaviour
             return;
         }
 
-        // 아래(1): 상점 → 언인스톨/새로고침 → 해킹 시작, 위(-1): 반대
-        if (direction > 0)
-        {
-            if (_focus == FOCUS.SHOP_2)
-                SetFocus(FOCUS.REROLL);
-            else if (_focus <= FOCUS.SHOP_1)
-                SetFocus(FOCUS.UNINSTALL);
-            else if (_focus == FOCUS.UNINSTALL || _focus == FOCUS.REROLL)
-                SetFocus(FOCUS.START);
-        }
-        else
-        {
-            if (_focus == FOCUS.START)
-                SetFocus(FOCUS.UNINSTALL);
-            else if (_focus == FOCUS.UNINSTALL)
-                SetFocus(FOCUS.SHOP_0);
-            else if (_focus == FOCUS.REROLL)
-                SetFocus(FOCUS.SHOP_2);
-        }
+        if (_isUninstalling)
+            return;
+
+        // 상품 줄 아래가 해킹 시작
+        if (direction > 0 && IsShopRow(_focus))
+            SetFocus(FOCUS.START);
+        else if (direction < 0 && _focus == FOCUS.START)
+            SetFocus(FOCUS.UNINSTALL);
+    }
+
+    private static bool IsShopRow(FOCUS focus)
+    {
+        return focus is >= FOCUS.SHOP_0 and <= FOCUS.SHOP_2 or FOCUS.REROLL or FOCUS.UNINSTALL;
     }
 
     public void OnHorizontal(int direction)
@@ -233,26 +340,44 @@ public class SectorEntryView : MonoBehaviour
         if (!_root.activeSelf)
             return;
 
-        // 패널 안에서는 좌우로 접기/펴기
-        if (_focus == FOCUS.PROGRAM)
+        // 언인스톨 중에는 패널과 취소 버튼만 오감
+        if (_isUninstalling)
         {
-            if (_programPanel.IsEntered)
-                _programPanel.SetFocusedExpanded(direction > 0);
-            else if (direction > 0)
-                SetFocus(FOCUS.SHOP_0);
+            if (direction > 0 && _focus == FOCUS.PROGRAM)
+                SetFocus(FOCUS.UNINSTALL);
+            else if (direction < 0 && _focus == FOCUS.UNINSTALL)
+            {
+                SetFocus(FOCUS.PROGRAM);
+                _programPanel.Enter();
+            }
             return;
         }
 
-        if (direction < 0)
+        // 화면 배치대로: 왼쪽 목록 | 상품 줄 | 아래 해킹 시작
+        switch (_focus)
         {
-            if (_focus == FOCUS.SHOP_0 || _focus == FOCUS.UNINSTALL || _focus == FOCUS.START)
-                SetFocus(FOCUS.PROGRAM);
-            else if (_focus <= FOCUS.SHOP_2 || _focus == FOCUS.REROLL)
-                SetFocus(_focus - 1);
-        }
-        else if (_focus < FOCUS.SHOP_2 || _focus == FOCUS.UNINSTALL)
-        {
-            SetFocus(_focus + 1);
+            case FOCUS.PROGRAM:
+                if (direction > 0)
+                    SetFocus(FOCUS.SHOP_0);
+                break;
+            case FOCUS.UNINSTALL:
+                if (direction < 0)
+                    SetFocus(FOCUS.REROLL);
+                break;
+            case FOCUS.START:
+                break;
+            case FOCUS.SHOP_0:
+                SetFocus(direction < 0 ? FOCUS.PROGRAM : FOCUS.SHOP_1);
+                break;
+            case FOCUS.SHOP_2:
+                SetFocus(direction < 0 ? FOCUS.SHOP_1 : FOCUS.REROLL);
+                break;
+            case FOCUS.REROLL:
+                SetFocus(direction < 0 ? FOCUS.SHOP_2 : FOCUS.UNINSTALL);
+                break;
+            default:
+                SetFocus(_focus + direction);
+                break;
         }
     }
 
@@ -264,6 +389,15 @@ public class SectorEntryView : MonoBehaviour
         if (!_root.activeSelf)
             return;
 
+        if (_isUninstalling)
+        {
+            if (_focus == FOCUS.PROGRAM)
+                _programPanel.PickFocused();
+            else if (_focus == FOCUS.UNINSTALL)
+                BackUninstall();
+            return;
+        }
+
         switch (_focus)
         {
             case FOCUS.PROGRAM:
@@ -271,11 +405,6 @@ public class SectorEntryView : MonoBehaviour
                 if (!_programPanel.IsEntered)
                 {
                     _programPanel.Enter();
-                    SoundPlayer.Play(SoundPlayer.SELECT);
-                }
-                else if (isEnter)
-                {
-                    _programPanel.Exit();
                     SoundPlayer.Play(SoundPlayer.SELECT);
                 }
                 else
@@ -326,6 +455,12 @@ public class SectorEntryView : MonoBehaviour
     /// </summary>
     public bool Cancel()
     {
+        if (_root.activeSelf && _isUninstalling)
+        {
+            BackUninstall();
+            return true;
+        }
+
         if (!_root.activeSelf || !_programPanel.IsEntered)
             return false;
 
@@ -348,9 +483,15 @@ public class SectorEntryView : MonoBehaviour
 
     private void SetFocus(FOCUS focus)
     {
+        // 언인스톨 중에는 패널, 취소 버튼 말고 못 감 (마우스 올려도)
+        if (_isUninstalling && focus != FOCUS.PROGRAM && focus != FOCUS.UNINSTALL)
+            return;
+
         _focus = focus;
 
         _programPanel.SetPanelFocus(focus == FOCUS.PROGRAM);
+        if (focus == FOCUS.PROGRAM && !_programPanel.IsEntered)
+            _programPanel.Enter();
 
         for (int i = 0, iMax = _shopItems.Length; i < iMax; i++)
         {
@@ -359,9 +500,48 @@ public class SectorEntryView : MonoBehaviour
 
         _uninstallItem.SetFocus(focus == FOCUS.UNINSTALL);
         _rerollItem.SetFocus(focus == FOCUS.REROLL);
-        _enterOutline.effectColor = focus == FOCUS.START ? ColorPalette.Highlightened : ColorPalette.Selected;
+        LayoutShop(focus);
+        // 기본 노랑, 포커스면 밝은 색으로
+        var isStart = focus == FOCUS.START;
+        _enterOutline.effectColor = Color.clear;
+        _enterButton.image.color = isStart ? _enterFocusBackground : _enterBackground;
+        var label = _enterFocusText;
+        label.a = _enterLabel.color.a;
+        _enterLabel.color = label;
 
         RefreshModuleInfo();
+    }
+
+    // 포커스된 상품만 2칸, 나머지 1칸 (상품 줄에 포커스 없으면 같은 폭)
+    private void LayoutShop(FOCUS focus)
+    {
+        // 상품 3 + 새로고침 + 언인스톨
+        var count = _shopItems.Length + 2;
+        var focusIndex = focus switch
+        {
+            FOCUS.REROLL => count - 2,
+            FOCUS.UNINSTALL => count - 1,
+            _ => (int)focus - (int)FOCUS.SHOP_0,
+        };
+        var hasFocus = IsShopRow(focus);
+        var units = hasFocus ? count + 1 : count;
+        var unit = (_shopRowWidth - SHOP_GAP * (count - 1)) / units;
+
+        var x = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            RectTransform rect;
+            if (i < _shopItems.Length)
+                rect = (RectTransform)_shopItems[i].transform;
+            else if (i == _shopItems.Length)
+                rect = (RectTransform)_rerollItem.transform;
+            else
+                rect = (RectTransform)_uninstallItem.transform;
+            var width = hasFocus && i == focusIndex ? unit * 2f : unit;
+            rect.anchoredPosition = new Vector2(x, rect.anchoredPosition.y);
+            rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
+            x += width + SHOP_GAP;
+        }
     }
 
     // 포커스가 바뀌면 창이 열려 있으면 내용을, 닫혀 있으면 [i] 배지 위치를 바꿈
@@ -381,10 +561,25 @@ public class SectorEntryView : MonoBehaviour
             return false;
 
         if (open)
+        {
             _moduleInfo.Show(module.Command.Data, module.InstalledPatches, card);
+        }
         else
+        {
             _moduleInfo.ShowBadge(card);
+            _moduleInfo.SetBadgeNote(GetSellNote(), showCancel: true, isCancelFocused: _programPanel.IsSellCancelFocused);
+        }
         return true;
+    }
+
+    // 언인스톨 판매 대상이면 배지 아래 판매가
+    private string GetSellNote()
+    {
+        if (!_isUninstalling || !_programPanel.TryGetSellInfo(out var cursor, out var price))
+            return null;
+
+        var hl = Hex(ColorPalette.Highlightened);
+        return $"{UIText.Get(cursor == 0 ? _SELL_MODULE_PRICE : _SELL_PATCH_PRICE)}\n<size=130%><color=#{hl}>+{price} CR</color></size>";
     }
 
     #region Text
@@ -447,7 +642,7 @@ public class SectorEntryView : MonoBehaviour
         {
             var branch = i == RunFlow.NODES_PER_SECTOR - 1 ? "└─" : "├─";
             var isBoss = i == RunFlow.BOSS_NODE_INDEX;
-            var label = isBoss ? UIText.Get(_NODE_BOSS) : $"{UIText.Get(_NODE_BATTLE)} {i + 1}";
+            var label = isBoss ? UIText.Get(_NODE_BOSS) : $"{UIText.Get(_NODE_BATTLE)} {i + 1:00}";
 
             if (i < nodeIndex)
                 _builder.Append($"<color=#{dim}>{COL_NAME}{branch} {label}</color>{COL_STATE}<color=#{ok}>[HACKED]</color>\n");

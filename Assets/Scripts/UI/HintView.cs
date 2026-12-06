@@ -8,8 +8,6 @@ using UnityEngine.UI;
 /// </summary>
 public class HintView : MonoBehaviour
 {
-    private const string NICKNAME_FORMAT = "{0}: {1}";
-
     // 몇 글자마다 타자음 (다른 창과 같음)
     private const int TYPE_SOUND_INTERVAL = 2;
 
@@ -41,7 +39,7 @@ public class HintView : MonoBehaviour
         Hide();
     }
 
-    public void Show(string nickname, string line, SpeakerColor speaker, RectTransform anchor)
+    public void Show(string line, SpeakerColor speaker, RectTransform anchor)
     {
         _anchor = anchor;
         _bubble.gameObject.SetActive(true);
@@ -50,7 +48,7 @@ public class HintView : MonoBehaviour
         _background.color = ColorPalette.StoryBackground;
         _outline.effectColor = ColorPalette.GetSpeakerOutlineColor(speaker);
         _text.color = ColorPalette.GetSpeakerColor(speaker);
-        _text.text = string.IsNullOrEmpty(nickname) ? line : string.Format(NICKNAME_FORMAT, nickname, line);
+        _text.text = line;
         _text.maxVisibleCharacters = 0;
 
         // 리치 텍스트 태그를 뺀 실제 글자 수

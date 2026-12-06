@@ -1,43 +1,42 @@
-using UnityEngine.UI;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using System.Collections.Generic;
+using UnityEngine.UI;
 
+/// <summary>
+/// 모듈 카드 내용 (두 줄)
+/// 윗줄: 종류 | 이름 | 클럭 칸 | 사거리
+/// 아랫줄: 피해 | 효과 (기본값이 아닌 침투, 크리, 쿨타임만)
+/// </summary>
 public class CommandCardView : MonoBehaviour, IBindable<CommandData>
 {
+    private const string _ATTACK = "module_attack";
+    private const string _SUPPORT = "module_support";
+    private const string _RANGE = "range";
+    private const string _DAMAGE = "module_damage";
+    private const string _PEN = "module_pen";
+    private const string _CRIT = "module_crit";
+    private const string _COOLDOWN = "module_cooldown";
+    private const string SEPARATOR = " | ";
+    private const float DEFAULT_CRIT = 1.5f;
 
     [SerializeField] private RectTransform _rect;
 
-    [Header("HeaderSection")]
-    [SerializeField] private Image _icon;
+    [Header("Head")]
+    [SerializeField] private TMP_Text _kind;
+    [SerializeField] private TMP_Text _name;
+    [SerializeField] private TMP_Text _clockDots;
+    [SerializeField] private TMP_Text _range;
 
-    [Tooltip("비워두면 기본 네모에 색만 바뀜")]
-    [SerializeField] private Sprite _attackIcon;
-    [SerializeField] private Sprite _supportIcon;
-    [SerializeField] private TextMeshProUGUI _name;
+    [Header("Detail")]
+    [SerializeField] private TMP_Text _detail;
 
-    [Header("StatsSection")]
-    [SerializeField] private TextMeshProUGUI _clock;
+    [Header("Color")]
+    [SerializeField] private Color _nameColor = new(0.93f, 0.9f, 0.86f, 1f);
+    [SerializeField] private Color _nameHighlight = new(0.91f, 1f, 0.23f, 1f);
 
-    [Tooltip("카드 오른쪽 위 클럭 칸 (레이아웃 무시)")]
-    [SerializeField] private TextMeshProUGUI _clockDots;
-    [SerializeField] private TextMeshProUGUI _range;
-    private bool _atkToggle = true;
-    [SerializeField] private CanvasGroup _atkGroup;
-    [SerializeField] private TextMeshProUGUI _penetrationBonus;
-    [SerializeField] private TextMeshProUGUI _payload;
-    [SerializeField] private TextMeshProUGUI _criticalMultiplier;
-
-    [Header("EffectsSection")]
-    private bool _effectToggle = true;
-    [SerializeField] private CanvasGroup _effectGroup;
-    [SerializeField] private LayoutElement _effectLayout;
-    [SerializeField] private Transform _effectParent;
-
-    [Header("Compact")]
-    [SerializeField] private GameObject _statsSection;
-    [SerializeField] private GameObject _effectSection;
-    private List<EffectItemView> _effectList = new ();
+    private readonly List<string> _parts = new();
+    private bool _isCompact;
 
     public void Bind(CommandData data)
     {
@@ -47,114 +46,70 @@ public class CommandCardView : MonoBehaviour, IBindable<CommandData>
             return;
         }
 
-        // 공격형, 서포트형 아이콘과 색
         var isAttack = data.type == CommandType.Attack;
-        var icon = isAttack ? _attackIcon : _supportIcon;
-        if (icon != null)
-            _icon.sprite = icon;
-        _icon.color = ColorPalette.GetModuleTypeColor(data.type);
+        _kind.text = UIText.Get(isAttack ? _ATTACK : _SUPPORT);
+        _kind.color = ColorPalette.GetModuleTypeColor(data.type);
 
-        // 클럭은 카드 오른쪽 위에 칸으로
         _name.text = data.GetName();
+        _name.color = _nameColor;
         _clockDots.text = data.GetClockDots();
-        _clock.text = data.GetClock();
-        _range.text = data.GetRange();
+        _range.text = isAttack ? $"{UIText.Get(_RANGE)} {data.GetRange()}" : string.Empty;
 
-        if (data.type == CommandType.Attack)
+        _detail.text = BuildDetail(data, isAttack);
+        _detail.gameObject.SetActive(!_isCompact && !string.IsNullOrEmpty(_detail.text));
+
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_rect);
+    }
+
+    private string BuildDetail(CommandData data, bool isAttack)
+    {
+        _parts.Clear();
+
+        if (isAttack)
         {
-            SetAttackStatsVisible(true);
-
-            _penetrationBonus.text = data.GetPenetrationBonus();
-            _payload.text = data.GetPayload();
-            _criticalMultiplier.text = data.GetCriticalMultiplier();
+            _parts.Add($"{UIText.Get(_DAMAGE)} {data.payload}");
+            if (data.penModifier != 0)
+                _parts.Add($"{UIText.Get(_PEN)} {data.penModifier:+0;-0}");
+            if (data.criticalMultiplier > 0f && !Mathf.Approximately(data.criticalMultiplier, DEFAULT_CRIT))
+                _parts.Add($"{UIText.Get(_CRIT)} x{data.criticalMultiplier}");
         }
-        else
-        {
-            SetAttackStatsVisible(false);
-        }
 
-        ClearEffectList();
-        if (data.GetDesc() is { } effectArray  && effectArray.Length > 0)
+        if (data.GetDesc() is { } effects)
         {
-            SetEffectSectionVisible(true);
-            for(int i = 0, iMax = effectArray.Length; i<iMax; i++)
+            for (int i = 0, iMax = effects.Length; i < iMax; i++)
             {
-                AddEffectItem(effectArray[i]);
+                if (!string.IsNullOrWhiteSpace(effects[i]))
+                    _parts.Add(effects[i].Trim());
             }
         }
-        else
-        {
-            SetEffectSectionVisible(false);
-        }
 
+        if (!isAttack && data.GetCooldown() > 1)
+            _parts.Add($"{UIText.Get(_COOLDOWN)} {data.GetCooldown()}");
+
+        return string.Join(SEPARATOR, _parts);
+    }
+
+    /// <summary>
+    /// 접힌 상태: 윗줄만 (런 씬 왼쪽 패널)
+    /// </summary>
+    public void SetCompact(bool isCompact)
+    {
+        _isCompact = isCompact;
+        _detail.gameObject.SetActive(!isCompact && !string.IsNullOrEmpty(_detail.text));
         LayoutRebuilder.ForceRebuildLayoutImmediate(_rect);
     }
 
     /// <summary>
-    /// 접힌 상태: 이름과 클럭 줄만 (런 씬 왼쪽 패널)
+    /// 이름 강조 (고른 모듈, 언인스톨에서 판매 고른 줄)
     /// </summary>
-    public void SetCompact(bool isCompact)
+    public void SetNameHighlight(bool isHighlighted)
     {
-        _statsSection.SetActive(!isCompact);
-        _effectSection.SetActive(!isCompact);
-        LayoutRebuilder.ForceRebuildLayoutImmediate(_rect);
+        _name.color = isHighlighted ? _nameHighlight : _nameColor;
     }
 
     public float GetPreferredHeight()
     {
-        // 헤더 영역 (이름, 코스트 등) - 고정
-        var headerHeight = 50f;
-
-        // Effect 텍스트 높이 - TMP로 계산
-        var effectHeight = 0f;
-        if(_effectList.Count > 0)
-        {
-            for(int i = 0, iMax = _effectList.Count; i<iMax; i++)
-            {
-                effectHeight += _effectList[i].GetPreferredHeight();
-                effectHeight += 10f;
-            }
-        }
-
-        var padding = 20f;
-
-        return headerHeight + effectHeight + padding;
-    }
-
-    private void SetAttackStatsVisible(bool visible)
-    {
-        if (_atkToggle == visible)
-            return;
-
-        _atkToggle = visible;
-        _atkGroup.alpha = visible ? 1f : 0f;
-    }
-
-    private void SetEffectSectionVisible(bool visible)
-    {
-        if (_effectToggle == visible)
-            return;
-
-        _effectToggle = visible;
-        _effectGroup.alpha = visible ? 1f : 0f;
-        _effectLayout.ignoreLayout = !visible;
-    }
-
-    private void ClearEffectList()
-    {
-        for (int i = 0, iMax = _effectList.Count; i < iMax; i++)
-        {
-            PoolManager.Instance.ReleaseEffectItem(_effectList[i]);
-        }
-        _effectList.Clear();
-    }
-
-    private void AddEffectItem(string effect)
-    {
-        var effectItem = PoolManager.Instance.GetEffectItem();
-        effectItem.transform.SetParent(_effectParent, false);
-        effectItem.SetDesc(effect);
-        _effectList.Add(effectItem);
+        return LayoutUtility.GetPreferredHeight(_rect);
     }
 
     public void SetState(bool isSelected, bool isFocused)

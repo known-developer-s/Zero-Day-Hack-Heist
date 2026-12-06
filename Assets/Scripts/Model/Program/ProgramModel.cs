@@ -34,11 +34,17 @@ public abstract class ProgramModel
     }
 
     private List<ModuleModel> _installedModules = new();
+    public IReadOnlyList<ModuleModel> Modules => _installedModules;
 
     public IReadOnlyCombatStatus Combat => _combat;
     private CombatStatus _combat = new ();
 
     private BuffStatus _buff;
+
+    /// <summary>
+    /// 걸려 있는 버프 (화면 표시용)
+    /// </summary>
+    public IReadOnlyList<BuffModel> Buffs => _buff.Buffs;
 
     public bool IsRevealed => _isRevealed;
     private bool _isRevealed;
@@ -117,7 +123,7 @@ public abstract class ProgramModel
 
         for (int i = 0, iMax = _installedModules.Count; i < iMax; i++)
         {
-            // TODO
+            commands.Add(_installedModules[i].Command);
         }
 
         return commands;
@@ -247,9 +253,18 @@ public abstract class ProgramModel
         _buff.OnRoundStart(this);
     }
 
+    /// <summary>
+    /// 펌블: 이번 라운드 행동 불가
+    /// </summary>
+    public void SetFumbled()
+    {
+        _combat.SetFumbled();
+    }
+
     public void OnRoundEnd()
     {
         _buff.OnRoundEnd(this);
+        _combat.EndRoundChain();
     }
 
     public void BeforeRoundStart()
@@ -343,21 +358,35 @@ public abstract class ProgramModel
 
     #region Combat Funcs
 
-    public void TryAttack(ProgramModel target, CommandModel command, HitResult hitResult)
+    /// <summary>
+    /// 피해 계산 결과 리턴 (빗나가면 damage 0)
+    /// </summary>
+    public DamageInfo TryAttack(ProgramModel target, CommandModel command, HitResult hitResult)
     {
-        if (hitResult.type == HitResultType.Miss || hitResult.type == HitResultType.Fumble)
+        var info = new DamageInfo
         {
+            payload = command.GetPayload(GetPayloadAdder()),
+            chainCount = _combat.ChainCount,
+            critMultiplier = command.GetCritMultiplier(GetCritMultAdder()),
+        };
+
+        if (!hitResult.IsHit)
+        {
+            _combat.OnAttackMiss();
             OnMissAttack(target);
-            return;
+            return info;
         }
 
-        var payload = command.GetPayload(GetPayloadAdder());
-        var critMultiplier = command.GetCritMultiplier(GetCritMultAdder());
+        info.isCrit = hitResult.type == HitResultType.Critical;
+        info.damage = DamageCalculator.CalculateDamage(info.payload, info.chainCount, info.critMultiplier, info.isCrit);
 
-        var damage = DamageCalculator.CalculateDamage(payload, 0, critMultiplier, hitResult.type == HitResultType.Critical);
+        // 임시 무결성에 막힌 양 (화면 표시용)
+        info.blocked = Mathf.Min(target.TempIntegrity, info.damage);
 
-        target.TakeDamage(damage);
+        _combat.OnAttackHit();
+        target.TakeDamage(info.damage);
         OnAttack(target);
+        return info;
     }
 
     /// <param name="ignoreTemp">true면 임시 무결성 무시 (도트용)</param>
@@ -419,4 +448,14 @@ public abstract class ProgramModel
     }
 
     #endregion
+}
+
+public struct DamageInfo
+{
+    public int payload;
+    public int chainCount;
+    public float critMultiplier;
+    public bool isCrit;
+    public int damage;
+    public int blocked;
 }

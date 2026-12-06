@@ -33,6 +33,7 @@ public abstract class SelectPanel<TData, TCardView> : MonoBehaviour
     protected int _focusIndex = -1;
 
     public int Count => _cards.Count;
+    public int FocusIndex => _focusIndex;
 
     /// <summary>
     /// 포커스가 바뀔 때 (키보드, 마우스, 패널 진입/이탈)

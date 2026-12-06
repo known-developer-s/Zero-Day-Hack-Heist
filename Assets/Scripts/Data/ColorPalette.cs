@@ -23,6 +23,17 @@ public class ColorPalette : ScriptableObject
     [SerializeField] Color _textInt;
     [SerializeField] Color _textPwr;
 
+    [Header("Battle Log")]
+    [SerializeField] Color _logAlly = new(0.4f, 0.8f, 1f, 1f);
+    [SerializeField] Color _logEnemy = new(1f, 0.45f, 0.35f, 1f);
+    [SerializeField] Color _logModule = new(1f, 0.85f, 0.3f, 1f);
+    [SerializeField] Color _logDamage = new(1f, 0.15f, 0.35f, 1f);
+    [SerializeField] Color _logHeal = new(0.45f, 0.95f, 0.55f, 1f);
+
+    [Header("Story Log Tag")]
+    // 스토리 로그의 <red> 같은 우리 태그 색
+    [SerializeField] Color _storyRed = new(1f, 0.35f, 0.3f, 1f);
+
     [Header("Speaker Colors")]
     [SerializeField] Color _speakerSystem = Color.white;
     [SerializeField] Color _speakerPlayer = new(0.35f, 0.85f, 1f, 1f);
@@ -64,6 +75,15 @@ public class ColorPalette : ScriptableObject
     public static Color TextLabel => Instance._textLabel;
 
     public static Color StoryBackground => Instance._storyBackground;
+    public static Color TextInt => Instance._textInt;
+    public static Color TextPwr => Instance._textPwr;
+
+    public static Color LogAlly => Instance._logAlly;
+    public static Color LogEnemy => Instance._logEnemy;
+    public static Color LogModule => Instance._logModule;
+    public static Color LogDamage => Instance._logDamage;
+    public static Color LogHeal => Instance._logHeal;
+    public static Color StoryRed => Instance._storyRed;
 
     /// <summary>
     /// 모듈 아이콘 색 (공격형, 서포트형)

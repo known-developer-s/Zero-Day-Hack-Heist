@@ -12,6 +12,12 @@ public class SaveManager : MonoBehaviour
     // 기본 해금 프로그램
     private readonly string[] DEFAULT_UNLOCKED_PROGRAMS = { "proc_ghost" };
 
+#if UNITY_EDITOR
+    // 에디터 테스트용 추가 해금
+    private readonly string[] TEST_UNLOCKED_PROGRAMS = { "proc_daemon", "proc_proxy" };
+    private readonly string[] TEST_UNLOCKED_MODULES = { "cmd_inject", "cmd_snipe", "cmd_bruteforce", "cmd_firewall", "cmd_overclock", "cmd_cookie" };
+#endif
+
     // 기본 해금 모듈 (튜토리얼에서 둘 다 장착)
     private readonly string[] DEFAULT_UNLOCKED_MODULES = { "cmd_ping", "cmd_scan" };
 
@@ -190,6 +196,14 @@ public class SaveManager : MonoBehaviour
             if (!_saveData.unlockedPrograms.Contains(programId))
                 _saveData.unlockedPrograms.Add(programId);
         }
+
+#if UNITY_EDITOR
+        foreach (var programId in TEST_UNLOCKED_PROGRAMS)
+        {
+            if (!_saveData.unlockedPrograms.Contains(programId))
+                _saveData.unlockedPrograms.Add(programId);
+        }
+#endif
     }
 
     private void UnlockDefaultModules()
@@ -199,6 +213,14 @@ public class SaveManager : MonoBehaviour
             if (!_saveData.unlockedCommands.Contains(moduleId))
                 _saveData.unlockedCommands.Add(moduleId);
         }
+
+#if UNITY_EDITOR
+        foreach (var moduleId in TEST_UNLOCKED_MODULES)
+        {
+            if (!_saveData.unlockedCommands.Contains(moduleId))
+                _saveData.unlockedCommands.Add(moduleId);
+        }
+#endif
     }
 
     public List<string> GetDiscoveredModules()
@@ -245,6 +267,14 @@ public class SaveManager : MonoBehaviour
             cycleFailCount: progress.cycleFailCount,
             isFirstPlay: !progress.hasSeenFirstOpening,
             hasMetHinderer: progress.hasMetHinderer);
+    }
+
+    /// <summary>
+    /// 이어할 진행이 있는지 (오프닝을 봤거나 런 기록이 있음)
+    /// </summary>
+    public bool HasProgress()
+    {
+        return _saveData.storyProgress.hasSeenFirstOpening || (_saveData.runHistory != null && _saveData.runHistory.Count > 0);
     }
 
     public void MarkFirstOpeningSeen()

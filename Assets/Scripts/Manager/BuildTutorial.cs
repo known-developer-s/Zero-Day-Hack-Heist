@@ -33,6 +33,10 @@ public class BuildTutorial : MonoBehaviour
 
     private DialogueEntry _entry;
 
+    // 모듈 단계에서 공격형 없이 슬롯 다 찼을 때
+    private bool _needAttack;
+    private string _needAttackLine;
+
     public void Begin(DialogueEntry entry)
     {
         _entry = entry;
@@ -42,7 +46,7 @@ public class BuildTutorial : MonoBehaviour
     /// <summary>
     /// 선택이 바뀔 때마다 호출
     /// </summary>
-    public void Refresh(bool hasProgram, bool isDeployable)
+    public void Refresh(bool hasProgram, bool isDeployable, bool needAttack, string needAttackLine)
     {
         if (!IsActive)
             return;
@@ -51,18 +55,25 @@ public class BuildTutorial : MonoBehaviour
             : !isDeployable ? BuildTutorialStep.MODULE
             : BuildTutorialStep.DEPLOY;
 
-        if (next == Step)
+        var nextNeedAttack = needAttack && next == BuildTutorialStep.MODULE;
+        if (next == Step && nextNeedAttack == _needAttack)
             return;
 
+        var isStepChanged = next != Step;
         Step = next;
+        _needAttack = nextNeedAttack;
+        _needAttackLine = needAttackLine;
         ShowStep();
-        OnStepChanged?.Invoke(Step);
+
+        if (isStepChanged)
+            OnStepChanged?.Invoke(Step);
     }
 
     public void Finish()
     {
         _entry = null;
         Step = BuildTutorialStep.NONE;
+        _needAttack = false;
         _hint.Hide();
     }
 
@@ -72,10 +83,11 @@ public class BuildTutorial : MonoBehaviour
         var index = Mathf.Min((int)Step - 1, _entry.LineCount - 1);
         var language = SettingManager.Instance.Language;
 
-        var nickname = PlayerProfile.ResolveSpeaker(_entry.GetLineNickname(index));
         var speaker = _entry.GetLineColor(index);
 
-        _hint.Show(nickname, _entry.GetLine(index, language), speaker, GetAnchor(Step));
+        // 공격형 빠졌으면 모듈 단계 대사 대신 경고
+        var line = _needAttack ? _needAttackLine : _entry.GetLine(index, language);
+        _hint.Show(line, speaker, GetAnchor(Step));
     }
 
     private RectTransform GetAnchor(BuildTutorialStep step)

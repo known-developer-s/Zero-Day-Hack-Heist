@@ -175,6 +175,15 @@ public class RunState
         return module.InstalledPatches.Count < GameConstants.DefaultMaxPatchesPerModule;
     }
 
+    /// <summary>
+    /// 자리도 있고 패치가 이 모듈 타입에 맞는지
+    /// </summary>
+    public static bool CanAddPatch(ModuleModel module, string patchId)
+    {
+        var data = DataLoader.GetPatchData(patchId);
+        return CanAddPatch(module) && (data == null || data.CanInstallOn(module.Command.Data.type));
+    }
+
     public void AddPatch(ModuleModel module, string patchId)
     {
         if (CanAddPatch(module))

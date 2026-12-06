@@ -12,7 +12,8 @@ using UnityEngine.UI;
 /// </summary>
 public class DialogueView : MonoBehaviour, IStoryView
 {
-    private const string NICKNAME_FORMAT = "{0}: {1}";
+    // 닉네임 줄 아래에 대사
+    private const string NICKNAME_FORMAT = "<color=#{0}>{1}</color>\n{2}";
     private const string _LOG_CONTINUE = "log_continue";
 
     // 몇 글자마다 타자음 (로그 창과 같음)
@@ -145,19 +146,21 @@ public class DialogueView : MonoBehaviour, IStoryView
         var color = ColorPalette.GetSpeakerColor(speaker);
         SetPanelColor(speaker);
 
-        // 말풍선과 같게 "닉네임: 대사", 닉네임 없으면 대사만
+        // 닉네임은 화자 색으로 윗줄, 대사는 아랫줄
         var line = _entry.GetLine(index, _language);
-        _lineText = string.IsNullOrEmpty(nickname) ? line : string.Format(NICKNAME_FORMAT, nickname, line);
-        _body.color = color;
+        var hasNickname = !string.IsNullOrEmpty(nickname);
+        _lineText = hasNickname ? string.Format(NICKNAME_FORMAT, ColorUtility.ToHtmlStringRGB(color), nickname, line) : line;
+        _body.color = hasNickname ? ColorPalette.DefaultText : color;
         _body.text = _lineText;
-        _body.maxVisibleCharacters = 0;
 
         // 리치 텍스트 태그를 뺀 실제 글자 수
         _body.ForceMeshUpdate();
         _totalChars = _body.textInfo.characterCount;
 
-        _visibleChars = 0f;
-        _lastSoundChar = 0;
+        // 닉네임 줄은 바로 보이고 대사만 타자
+        _visibleChars = hasNickname ? nickname.Length + 1 : 0f;
+        _body.maxVisibleCharacters = (int)_visibleChars;
+        _lastSoundChar = (int)_visibleChars;
         _isTyping = true;
     }
 

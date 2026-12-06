@@ -12,6 +12,16 @@ public enum CommandType
     Support,
 }
 
+/// <summary>
+/// 모듈 효과 대상
+/// </summary>
+public enum TargetType
+{
+    ENEMY,          // 적군
+    ALLIES,         // 아군 (자기 포함)
+    ONLY_ALLIES,    // 아군 (자기 제외)
+}
+
 public enum CompareType
 {
     Error,          // 파싱 실패

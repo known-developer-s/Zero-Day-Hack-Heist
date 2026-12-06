@@ -1,10 +1,11 @@
-using System.Collections;
-using System.Collections.Generic;
 using TMPro;
-using Unity.Burst.CompilerServices;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// 빌드 씬 프로그램 탭 (이름만 크게)
+/// 고른 프로그램은 크게 노랑, 아래에 무결성 | 공격력 줄
+/// </summary>
 public class ProgramCardView : MonoBehaviour, IBindable<ProgramData>
 {
     private const string _INT = "integrity";
@@ -18,48 +19,63 @@ public class ProgramCardView : MonoBehaviour, IBindable<ProgramData>
     [SerializeField] private Image _border;
     [SerializeField] private Image _background;
     [SerializeField] private SelectPunch _punch;
+    [SerializeField] private RectTransform _rect;
+
+    [Header("Size")]
+    [SerializeField] private float _selectedSize = 84f;
+    [SerializeField] private float _normalSize = 42f;
+
+    [Header("Color")]
+    [SerializeField] private Color _selectedColor = new(0.91f, 1f, 0.23f, 1f);
+    [SerializeField] private Color _focusColor = new(0.93f, 0.9f, 0.86f, 1f);
+    [SerializeField] private Color _normalColor = new(0.43f, 0.39f, 0.41f, 1f);
 
     private ProgramData _data;
-    private bool _locked = false;
     private bool _wasSelected;
 
     public void Bind(ProgramData data)
     {
         _data = data;
-        _name.text = $"./{data.GetName()}";
-        // 실행 전 파일이라 PID 대신 해시 (배포 후에는 런 시드로 PID 표시)
-        _hash.text = $"├─ SHA: {data.id.ToShortHash()}";
-        _int.text = $"├─ {UIText.Get(_INT)}: {data.GetInt()}";
-        _pwr.text = $"└─ {UIText.Get(_PWR)}: {data.GetPayloadBonus()}";
+        _name.text = data.GetName();
 
-        // TODO
-        _locked = false;
+        var label = ColorUtility.ToHtmlStringRGB(ColorPalette.TextLabel);
+        var pwr = ColorUtility.ToHtmlStringRGB(ColorPalette.TextPwr);
+        _int.text = $"<color=#{label}>{UIText.Get(_INT)}</color> {data.GetInt()}    "
+            + $"<color=#{label}>{UIText.Get(_PWR)}</color> <color=#{pwr}>{data.GetPayloadBonus()}</color>";
+        _int.gameObject.SetActive(false);
+
+        SetState(false, false);
     }
 
-    // 선택: 배경 + 상태 글자, 포커스: 테두리 (둘이 겹쳐도 같이 보이게 나눔)
+    // 선택: 크게 노랑 + 수치 줄, 포커스: 밝은 글자
     public void SetState(bool isSelected, bool isFocused)
     {
-        if (_locked)
-        {
-            _status.text = "[LOCKED]";
-            _status.color = ColorPalette.TextLabel;
-            _border.color = ColorPalette.LockedBorder;
-            _background.color = ColorPalette.CardBackground;
-            return;
-        }
+        _border.color = Color.clear;
+        _background.color = Color.clear;
 
-        _status.text = isSelected ? "[LOADED]" : "[IDLE]";
-        _status.color = isSelected ? ColorPalette.Selected : ColorPalette.TextLabel;
-        _background.color = isSelected ? ColorPalette.CardSelectedBackground : ColorPalette.CardBackground;
-
-        if (isFocused)
-            _border.color = ColorPalette.Highlightened;
+        _name.fontSize = isSelected ? _selectedSize : _normalSize;
+        if (isSelected)
+            _name.color = _selectedColor;
         else
-            _border.color = isSelected ? ColorPalette.Selected : ColorPalette.BorderDefault;
+            _name.color = isFocused ? _focusColor : _normalColor;
+
+        _int.gameObject.SetActive(isSelected);
+        FitWidth();
 
         if (isSelected && !_wasSelected)
             _punch.Play();
 
         _wasSelected = isSelected;
+    }
+
+    // 이름 길이에 맞춰 탭 폭 조절
+    private void FitWidth()
+    {
+        _name.ForceMeshUpdate();
+        _rect.sizeDelta = new Vector2(_name.preferredWidth, _rect.sizeDelta.y);
+
+        // 크기만 바뀌면 탭 줄이 다시 안 맞춰져서 겹침
+        if (_rect.parent is RectTransform parent)
+            LayoutRebuilder.MarkLayoutForRebuild(parent);
     }
 }

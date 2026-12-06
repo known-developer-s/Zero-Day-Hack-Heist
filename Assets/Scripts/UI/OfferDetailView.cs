@@ -64,7 +64,7 @@ public class OfferDetailView : MonoBehaviour
             _title.text = UIText.Get(_PATCH_INFO);
             _patchItem = PoolManager.Instance.GetPatchItem();
             _patchItem.transform.SetParent(_holder, false);
-            _patchItem.SetDesc(string.Format(PATCH_FORMAT, offer.Id.Replace(PATCH_PREFIX, string.Empty), patch?.GetDesc()));
+            _patchItem.SetDesc(string.Format(PATCH_FORMAT, offer.Id.Replace(PATCH_PREFIX, string.Empty), patch?.GetDescWithTarget()));
         }
 
         _backButton.SetText(UIText.Get(_BACK), true);

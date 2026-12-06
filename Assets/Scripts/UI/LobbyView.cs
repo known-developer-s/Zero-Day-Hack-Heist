@@ -6,6 +6,9 @@ using TMPro;
 
 public class LobbyView : MonoBehaviour
 {
+    // 모듈 격자 열 수
+    private const int MODULE_COLUMNS = 2;
+
     private enum PANEL_INDEX
     {
         PROGRAM = 0,
@@ -31,6 +34,7 @@ public class LobbyView : MonoBehaviour
 
     // 콘솔 로그
     private const string _LOG_BUILD_READY = "log_build_ready";
+    private const string _LOG_NEED_ATTACK = "log_build_need_attack";
     private const string _LOG_BUILD_START = "log_build_start";
     private const string _LOG_DEPLOY_NO_MODULE = "log_deploy_no_module";
     private const string _LOG_DEPLOY_NO_ATK_MODULE = "log_deploy_no_atk_module";
@@ -149,7 +153,7 @@ public class LobbyView : MonoBehaviour
     private void RefreshBuildCard()
     {
         _buildCard.Bind(_selectedProgram, _selectedModules, _maxModuleCount, _equipedAtkModule);
-        _tutorial.Refresh(_selectedProgram != null, _buildCard.IsDeployable);
+        RefreshTutorial();
 
         // 빌드 패널 [i]는 선택한 프로그램을 따라감
         RefreshModuleInfo();
@@ -192,7 +196,13 @@ public class LobbyView : MonoBehaviour
             return;
 
         _tutorial.Begin(entry);
-        _tutorial.Refresh(_selectedProgram != null, _buildCard.IsDeployable);
+        RefreshTutorial();
+    }
+
+    private void RefreshTutorial()
+    {
+        var needAttack = _selectedModules.Count >= _maxModuleCount && _equipedAtkModule == 0;
+        _tutorial.Refresh(_selectedProgram != null, _buildCard.IsDeployable, needAttack, UIText.Get(_LOG_NEED_ATTACK));
     }
 
     // 단계가 바뀌면 그 단계 패널로 강제 이동
@@ -297,6 +307,11 @@ public class LobbyView : MonoBehaviour
         RefreshBuildCard();
 
         _buildLog.AddLine(UIText.Format(_LOG_MODULE_LOAD, commandData.id, _selectedModules.Count, _maxModuleCount));
+
+        // 슬롯을 다 채웠는데 공격형이 없으면 알려줌 (튜토리얼 중엔 힌트로)
+        if (!_tutorial.IsActive && _selectedModules.Count >= _maxModuleCount && _equipedAtkModule == 0)
+            _buildLog.AddLine(UIText.Get(_LOG_NEED_ATTACK));
+
         LogIfReady();
     }
 
@@ -379,18 +394,41 @@ public class LobbyView : MonoBehaviour
             return;
         }
 
+        // 위아래: 프로그램 탭 > 모듈 격자 (한 줄씩)
         switch (_currentPanel)
         {
             case PANEL_INDEX.PROGRAM:
-                _programPanel.MoveFocus(direction);
+                if (direction > 0)
+                    ChangePanel(PANEL_INDEX.MODULE);
                 break;
             case PANEL_INDEX.MODULE:
-                _modulePanel.MoveFocus(direction);
+                MoveModuleRow(direction);
                 break;
             case PANEL_INDEX.BUILD:
                 _buildCard.Scroll(direction);
                 break;
         }
+    }
+
+    // 격자 한 줄 이동, 맨 윗줄에서 위로 가면 프로그램 탭
+    private void MoveModuleRow(int direction)
+    {
+        var index = _modulePanel.FocusIndex;
+        var next = index + direction * MODULE_COLUMNS;
+
+        if (next < 0)
+        {
+            ChangePanel(PANEL_INDEX.PROGRAM);
+            return;
+        }
+
+        // 아랫줄이 짧으면 마지막 칸으로
+        var lastRow = (_modulePanel.Count - 1) / MODULE_COLUMNS;
+        if (next >= _modulePanel.Count && index / MODULE_COLUMNS < lastRow)
+            next = _modulePanel.Count - 1;
+
+        if (next < _modulePanel.Count)
+            _modulePanel.MoveFocus(next - index);
     }
 
     public void OnSwitchPanel(int direction)
@@ -404,18 +442,35 @@ public class LobbyView : MonoBehaviour
         if (TerminalPopup.IsAnyOpen)
             return;
 
-        var index = (int)_currentPanel + direction;
-        if (index < 0)
+        // 좌우: 탭, 격자 칸 이동, 오른쪽 끝에서 빌드 패널
+        switch (_currentPanel)
         {
-            ChangePanel(PANEL_INDEX.BUILD);
-        }
-        else if (index >= (int)PANEL_INDEX.COUNT)
-        {
-            ChangePanel(PANEL_INDEX.PROGRAM);
-        }
-        else
-        {
-            ChangePanel((PANEL_INDEX)index);
+            case PANEL_INDEX.PROGRAM:
+            {
+                var next = _programPanel.FocusIndex + direction;
+                if (next >= 0 && next < _programPanel.Count)
+                    _programPanel.MoveFocus(direction);
+                else if (direction > 0)
+                    ChangePanel(PANEL_INDEX.BUILD);
+                break;
+            }
+            case PANEL_INDEX.MODULE:
+            {
+                var index = _modulePanel.FocusIndex;
+                var column = index % MODULE_COLUMNS;
+                var next = index + direction;
+                var inRow = column + direction >= 0 && column + direction < MODULE_COLUMNS;
+
+                if (inRow && next < _modulePanel.Count)
+                    _modulePanel.MoveFocus(direction);
+                else if (direction > 0)
+                    ChangePanel(PANEL_INDEX.BUILD);
+                break;
+            }
+            case PANEL_INDEX.BUILD:
+                if (direction < 0)
+                    ChangePanel(PANEL_INDEX.MODULE);
+                break;
         }
     }
 
@@ -647,13 +702,17 @@ public class LobbyView : MonoBehaviour
         return true;
     }
 
+    // 제작 중지는 데스크톱으로
     private void StopBuild()
     {
+        SoundPlayer.Play(SoundPlayer.CANCEL);
+        MainMenuView.OpenDesktopOnLoad();
         SceneLoader.Load(SceneLoader.MAIN_MENU);
     }
 
     private void Quit()
     {
+        SoundPlayer.Play(SoundPlayer.SHUTDOWN);
         SceneLoader.Load(SceneLoader.MAIN_MENU);
     }
 }

@@ -37,7 +37,14 @@ public class BuildCardView : MonoBehaviour
     [Header("Deploy")]
     [SerializeField] private Button _deployButton;
     [SerializeField] private Image _deployBorder;
+    [SerializeField] private Image _deployBackground;
     [SerializeField] private TMP_Text _deployLabel;
+
+    [Header("Deploy Color")]
+    [SerializeField] private Color _deployReady = new(0.91f, 1f, 0.23f, 1f);
+    [SerializeField] private Color _deployReadyText = new(0.08f, 0.07f, 0.07f, 1f);
+    [SerializeField] private Color _deployLocked = new(0.15f, 0.13f, 0.14f, 1f);
+    [SerializeField] private Color _deployLockedText = new(0.43f, 0.39f, 0.41f, 1f);
 
     [Header("Layout")]
     [SerializeField] private Image _border;
@@ -162,29 +169,31 @@ public class BuildCardView : MonoBehaviour
         _deployRect.anchoredPosition = _deployBasePos + new Vector2(offset, 0f);
     }
 
-    // 배포 가능하면 테두리 점멸
+    // 배포 가능하면 배경이 살짝 밝아졌다 어두워짐
     private void UpdateBlink()
     {
         if (!_isDeployable)
             return;
 
-        var color = ColorPalette.Selected;
-        color.a = 0.4f + 0.6f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * BLINK_SPEED));
-        _deployBorder.color = color;
+        var t = Mathf.Abs(Mathf.Sin(Time.unscaledTime * BLINK_SPEED));
+        var color = Color.Lerp(_deployReady * 0.8f, _deployReady, t);
+        color.a = 1f;
+        _deployBackground.color = color;
     }
 
     private void RefreshFocus()
     {
-        _border.color = _isPanelFocused ? ColorPalette.Highlightened : ColorPalette.BorderDefault;
+        // 테두리 대신 제목 색으로 포커스 표시
+        _border.color = Color.clear;
+        _loadedModules.color = _isPanelFocused ? ColorPalette.Highlightened : ColorPalette.TextLabel;
     }
 
     private void RefreshDeploy()
     {
         _deployLabel.text = string.Format(UIText.Get(_DEPLOY_HINT), _deployKeyName);
-        _deployLabel.color = _isDeployable ? ColorPalette.DefaultText : ColorPalette.TextLabel;
-
-        if (!_isDeployable)
-            _deployBorder.color = ColorPalette.BorderDefault;
+        _deployLabel.color = _isDeployable ? _deployReadyText : _deployLockedText;
+        _deployBorder.color = Color.clear;
+        _deployBackground.color = _isDeployable ? _deployReady : _deployLocked;
     }
 
     private void OnClickDeploy()

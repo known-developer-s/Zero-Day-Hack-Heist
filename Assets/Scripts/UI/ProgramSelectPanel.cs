@@ -4,6 +4,15 @@ using UnityEngine;
 
 public class ProgramSelectPanel : SelectPanel<ProgramData, ProgramCardView>
 {
+    // 화살표 띄우는 여유 (반올림 오차)
+    private const float EDGE_EPSILON = 1f;
+
+    [Header("Scroll")]
+    [Tooltip("보이는 영역 (마스크)")]
+    [SerializeField] private RectTransform _viewport;
+    [SerializeField] private GameObject _prevArrow;
+    [SerializeField] private GameObject _nextArrow;
+
     /// <summary>
     /// 확정된 선택 인덱스 (-1 = 없음)
     /// </summary>
@@ -55,5 +64,43 @@ public class ProgramSelectPanel : SelectPanel<ProgramData, ProgramCardView>
     protected override bool IsSelected(int index)
     {
         return _selectedIndex == index;
+    }
+
+    // 탭 폭이 고를 때마다 바뀌어서 매 프레임 맞춤
+    private void LateUpdate()
+    {
+        if (_cards.Count == 0)
+        {
+            _prevArrow.SetActive(false);
+            _nextArrow.SetActive(false);
+            return;
+        }
+
+        var viewWidth = _viewport.rect.width;
+        var last = (RectTransform)_cards[_cards.Count - 1].transform;
+        var contentWidth = last.anchoredPosition.x + last.rect.width * (1f - last.pivot.x);
+
+        var offset = _content.anchoredPosition.x;
+        var minOffset = Mathf.Min(0f, viewWidth - contentWidth);
+
+        // 포커스 탭이 안 보이면 밀어줌
+        var focusIndex = _focusIndex >= 0 ? _focusIndex : _selectedIndex;
+        if (focusIndex >= 0 && focusIndex < _cards.Count)
+        {
+            var card = (RectTransform)_cards[focusIndex].transform;
+            var left = card.anchoredPosition.x - card.rect.width * card.pivot.x;
+            var right = left + card.rect.width;
+
+            if (left + offset < 0f)
+                offset = -left;
+            else if (right + offset > viewWidth)
+                offset = viewWidth - right;
+        }
+
+        offset = Mathf.Clamp(offset, minOffset, 0f);
+        _content.anchoredPosition = new Vector2(offset, _content.anchoredPosition.y);
+
+        _prevArrow.SetActive(offset < -EDGE_EPSILON);
+        _nextArrow.SetActive(offset > minOffset + EDGE_EPSILON);
     }
 }
